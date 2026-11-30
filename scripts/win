@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+#
+# Windows 10 VM for syncing an iPhone with iTunes.
+#
+# usage:
+#   win [install.iso]
+#
+# The iso is only needed on first install. After that just run win10vm.sh.
+# Needs: qemu-desktop edk2-ovmf (and samba if you want the shared folder).
+
+# --- settings ---------------------------------------------------------------
+
+VM_DIR=~/software/win
+DISK_IMAGE=$VM_DIR/disk.qcow2
+DISK_SIZE=50G
+UEFI_VARS=$VM_DIR/uefi_vars.fd          # per-vm copy, holds uefi settings
+
+UEFI_CODE_TEMPLATE=/usr/share/edk2/x64/OVMF_CODE.4m.fd
+UEFI_VARS_TEMPLATE=/usr/share/edk2/x64/OVMF_VARS.4m.fd
+
+RAM=4G
+CPUS=4
+
+SHARED_FOLDER=/mnt/storage/jfin/audio   # visible in windows at \\10.0.2.4\qemu
+APPLE_USB_VENDOR_ID=0x05ac              # every apple usb device, incl. iphones
+
+INSTALL_ISO=$1                          # empty after first install
+
+# --- first run: create disk and uefi vars -----------------------------------
+
+mkdir -p "$VM_DIR"
+
+if [ ! -f "$DISK_IMAGE" ]; then
+    qemu-img create -f qcow2 "$DISK_IMAGE" "$DISK_SIZE"
+    cp "$UEFI_VARS_TEMPLATE" "$UEFI_VARS"
+fi
+
+# --- free the iPhone from the host ------------------------------------------
+
+# usbmuxd would grab the phone before the vm can
+sudo systemctl stop usbmuxd
+
+# --- optional install media -------------------------------------------------
+
+install_media_args=()
+if [ -n "$INSTALL_ISO" ]; then
+    install_media_args=(-drive "file=$INSTALL_ISO,media=cdrom")
+fi
+
+# --- run the vm -------------------------------------------------------------
+# sudo is for raw usb access to the phone
+
+machine_args=(
+    -enable-kvm -machine q35 -cpu host
+    -smp "$CPUS" -m "$RAM"
+    -rtc base=localtime                 # windows expects local time on the clock
+)
+
+firmware_args=(
+    -drive "if=pflash,format=raw,readonly=on,file=$UEFI_CODE_TEMPLATE"
+    -drive "if=pflash,format=raw,file=$UEFI_VARS"
+)
+
+disk_args=(
+    -drive "file=$DISK_IMAGE,if=ide"    # ide so windows needs no extra drivers
+)
+
+network_args=(
+    -nic "user,model=e1000e,smb=$SHARED_FOLDER"
+)
+
+display_and_input_args=(
+    -vga none
+    -device qemu-xhci                                    # usb controller
+    -device usb-tablet                                   # mouse that doesn't get stuck in the window
+    -device VGA,vgamem_mb=32,edid=on,xres=1920,yres=1080 # 1080p guest resolution
+    -display gtk,zoom-to-fit=on,full-screen=on           # stretch 1080p to fill the host screen
+)
+
+iphone_args=(
+    -device "usb-host,vendorid=$APPLE_USB_VENDOR_ID"
+)
+
+sudo qemu-system-x86_64 \
+    "${machine_args[@]}" \
+    "${firmware_args[@]}" \
+    "${disk_args[@]}" \
+    "${install_media_args[@]}" \
+    "${network_args[@]}" \
+    "${display_and_input_args[@]}" \
+    "${iphone_args[@]}"

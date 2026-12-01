@@ -29,8 +29,14 @@ endfunction
 command! CloseRepl call CloseRepl()
 
 function! SetReplPane() abort
+  call system("tmux set-option -gu @repl_pane")
   call system("tmux display-panes -d 0 'set-option -g @repl_pane %%'")
-  let b:repl_pane = system("tmux show -gv @repl_pane")->trim()
+  let b:repl_pane = ''
+  while empty(b:repl_pane)
+    let b:repl_pane = system("tmux show -gqv @repl_pane")->trim()
+    redraw
+    sleep 100m
+  endwhile
 endfunction
 command! SetReplPane call SetReplPane()
 

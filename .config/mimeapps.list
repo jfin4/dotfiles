@@ -11,3 +11,5 @@ image/png=feh.desktop
 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=libreoffice-calc.desktop
 inode/x-empty=libreoffice-calc.desktop
 image/svg+xml=org.inkscape.Inkscape.desktop
+image/jpeg=feh.desktop
+application/vnd.openxmlformats-officedocument.wordprocessingml.document=libreoffice-writer.desktop

@@ -3,6 +3,8 @@
 # common
 # ------------------------------------------------------------------------------
 
+export QT_QPA_PLATFORMTHEME=qt6ct
+SAL_USE_VCLPLUGIN=qt6
 xrdb ~/.Xresources
 xset -b
 dunst &

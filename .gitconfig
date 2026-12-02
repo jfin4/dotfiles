@@ -42,6 +42,9 @@
   email = john@jfin.net
   name = John Inman
 
+[includeIf "gitdir:**/ReLEP/"]
+  path = ~/.gitconfig-wb
+
 [pull]
   rebase = true
 

@@ -5,19 +5,19 @@ local({
   options(
     repos = r,
     max.print = 500, 
-    help_type = "html"
+    help_type = "html",
+    browser = function(url) {
+      cmd <- sprintf("/usr/bin/w3m %s",
+                      shQuote(url))
+      system2("tmux", c("split-window", "-h", shQuote(cmd)))
+      system2("tmux", c("select-layout", "main-vertical"))
+    }
   )
 })
 
 # Machine-specific options
 if (Sys.info()["nodename"] == "desktop") {
   options(
-    browser = function(url) {
-      cmd <- sprintf("/usr/bin/w3m %s",
-                      shQuote(url))
-      system2("tmux", c("split-window", "-h", shQuote(cmd)))
-      system2("tmux", c("select-layout", "main-vertical"))
-    },
     width = 125
   )
 }

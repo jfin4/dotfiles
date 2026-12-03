@@ -88,7 +88,7 @@ hostname=$(uname -n) # }}}
 if [[ $hostname == WB-102492 ]]; then
 
     export EDITOR=/usr/bin/vim
-    export OPENROUTER_API_KEY=$(< ~/.secrets/openrouter-api-key) 
+    export OPENROUTER_API_KEY=$(< ~/.secrets-wb/openrouter-api-key) 
     export RCLONE_CONFIG=~/.config/rclone/rclone.conf
     # use local time, doesn't recognize 'Americal/Los_Angeles'
     export TZ='PST8PDT'
@@ -100,7 +100,7 @@ if [[ $hostname == WB-102492 ]]; then
     sumatra="$HOME/AppData/Local/SumatraPDF"
     r="$HOME/.local/bin/R.exe"
     scoop="$HOME/scoop/shims"
-    secrets="$HOME/.secrets/bin"
+    secrets="$HOME/.secrets-wb/bin"
     PATH="$PATH:$sumatra:$r:$scoop:$secrets"
     
     # shh
@@ -126,7 +126,7 @@ if [[ $hostname == WB-102492 ]]; then
     fi
 fi # }}}
 
-# openbsd{{{
+# server{{{
 if [[ $hostname == server ]]; then
 
     export EDITOR=/usr/local/bin/vim
@@ -137,7 +137,7 @@ if [[ $hostname == server ]]; then
 
 fi # }}}
 
-# linux{{{
+# desktop{{{
 if [[ $hostname == desktop ]]; then 
     
     export BROWSER=/usr/bin/firefox

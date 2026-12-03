@@ -2,6 +2,7 @@
 
 # accounts{{{
 macro index g1 '<enter-command>source ~/.mutt/john@jfin.net<enter><change-folder>+INBOX<enter>' 'go to john@jfin.net'
+macro index g2 '<enter-command>source ~/.mutt/john@cowop.net<enter><change-folder>+INBOX<enter>' 'go to john@cowop.net'
 source ~/.mutt/john@jfin.net
 # }}}
 
@@ -59,7 +60,6 @@ set mailcap_path  = ~/.mutt/mailcap
 # }}}
 
 # compose{{{
-my_hdr Bcc: $imap_user
 set fast_reply = yes
 set include = yes
 set sig_on_top

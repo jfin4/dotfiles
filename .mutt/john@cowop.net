@@ -1,0 +1,19 @@
+set folder = "imaps://mail.us.opalstack.com"
+unmailboxes *
+mailboxes +INBOX +Drafts +Sent +Junk +Trash  
+
+# receive options
+set imap_user = "johni"
+set imap_pass = "`head -n1 ~/.secrets/cowop.net | tr -d '\r\n'`"
+set postponed = +Drafts
+set record = +Sent
+set spoolfile = +INBOX
+
+# send options
+set from = "john@cowop.net"
+set realname = 'John Inman'
+set signature = ~/.mutt/signature
+set smtp_pass = $imap_pass
+set smtp_url = "smtp://$imap_user@smtp.us.opalstack.com:587"
+my_hdr Bcc: $from
+

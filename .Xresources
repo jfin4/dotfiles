@@ -8,7 +8,7 @@
 *color2:  #339933
 *color10: #99ff99
 ! brown/yellow          
-*color3:  #666600
+*color3:  #333300
 *color11: #ffff99
 ! blue           
 *color4:  #3366cc
@@ -31,7 +31,7 @@
 *cursorBlink: true
 *cursorOffTime: 500
 *cursorOnTime: 500
-*cursorColor: #996699
+*cursorColor: #ff99ff
 
 ! *colorInnerBorder: true
 !*termName: xterm-256color

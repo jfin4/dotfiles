@@ -68,7 +68,21 @@ set textwidth=78
 " folds
 set foldlevelstart=0
 set foldmethod=marker
-set foldtext=getline(v:foldstart)
+function! SetFoldText() 
+  return getline(v:foldstart)->substitute('{{{', '}}}', '') 
+endfunction
+set foldtext=SetFoldText()
+
+" help
+function! s:TmuxHelp(topic) abort
+  if empty($TMUX) | execute 'help' a:topic | return | endif
+  let cmd = 'vim -c ' . shellescape('help ' . a:topic) . ' -c only'
+  call system('tmux split-window -bh ' . shellescape(cmd))
+  call system('tmux select-layout main-vertical')
+endfunction
+command! -nargs=? -complete=help TH call s:TmuxHelp(<q-args>)
+cnoreabbrev <expr> h    getcmdtype()==':' && getcmdline()==#'h'    ? 'TH' : 'h'
+cnoreabbrev <expr> help getcmdtype()==':' && getcmdline()==#'help' ? 'TH' : 'help'
 
 " snippets
 let g:snipMate = get(g:, 'snipMate', {

@@ -10,7 +10,7 @@ let maplocalleader = ' '
 
 " other options
 set autoread 
-set autowriteall
+set autowrite
 set background=dark
 set belloff=all
 " set completeopt=menuone,longest
@@ -81,6 +81,7 @@ function! s:TmuxHelp(topic) abort
   call system('tmux select-layout main-vertical')
 endfunction
 command! -nargs=? -complete=help TH call s:TmuxHelp(<q-args>)
+" only expand on : not eg /; only expand on ^h$ not eg ^horizontal$ 
 cnoreabbrev <expr> h    getcmdtype()==':' && getcmdline()==#'h'    ? 'TH' : 'h'
 cnoreabbrev <expr> help getcmdtype()==':' && getcmdline()==#'help' ? 'TH' : 'help'
 

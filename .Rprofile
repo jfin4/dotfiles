@@ -9,7 +9,7 @@ local({
     browser = function(url) {
       cmd <- sprintf("/usr/bin/w3m %s",
                       shQuote(url))
-      system2("tmux", c("split-window", "-h", shQuote(cmd)))
+      system2("tmux", c("split-window", "-bh", shQuote(cmd)))
       system2("tmux", c("select-layout", "main-vertical"))
     }
   )

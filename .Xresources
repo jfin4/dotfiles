@@ -28,9 +28,9 @@
 
 /* *internalBorder: 16 */
 
-*cursorBlink: true
-*cursorOffTime: 500
-*cursorOnTime: 500
+! *cursorBlink: true
+! *cursorOffTime: 500
+! *cursorOnTime: 500
 *cursorColor: #ff99ff
 
 ! *colorInnerBorder: true

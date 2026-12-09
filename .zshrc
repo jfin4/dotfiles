@@ -62,7 +62,7 @@ alias rg='rg --colors=path:none --colors=line:none'
 alias ZZZ='sudo pacman -Syu --noconfirm; sudo shutdown now'
 alias aw='toggle-alt-win'
 alias bat='get-battery-capacity'
-alias calaters='start ~/notes/resources/calaters.jnlp'
+alias calaters='start ~/software/calaters.jnlp'
 alias cp='cp -r'
 alias dot='git --git-dir=$HOME/.dotfiles.git --work-tree=$HOME'
 alias la="ls -lha --group-directories-first"
@@ -81,11 +81,8 @@ alias zzz='sudo systemctl suspend'
 alias pi='~/.pi/run'
 # }}}
 
-# host{{{
-hostname=$(uname -n) # }}}
-
 # wb{{{
-if [[ $hostname == WB-102492 ]]; then
+if [[ $HOST == WB-102492 ]]; then
 
     export EDITOR=/usr/bin/vim
     export OPENROUTER_API_KEY=$(< ~/.secrets-wb/openrouter-api-key) 
@@ -127,7 +124,7 @@ if [[ $hostname == WB-102492 ]]; then
 fi # }}}
 
 # server{{{
-if [[ $hostname == server ]]; then
+if [[ $HOST == server ]]; then
 
     export EDITOR=/usr/local/bin/vim
 
@@ -138,7 +135,7 @@ if [[ $hostname == server ]]; then
 fi # }}}
 
 # desktop{{{
-if [[ $hostname == desktop ]]; then 
+if [[ $HOST == desktop ]]; then 
     
     export BROWSER=/usr/bin/firefox
     export EDITOR=/usr/bin/vim

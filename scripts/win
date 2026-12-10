@@ -5,12 +5,30 @@
 # usage:
 #   win [install.iso]
 #
-# The iso is only needed on first install. After that just run win10vm.sh.
-# Needs: qemu-desktop edk2-ovmf (and samba if you want the shared folder).
+# The iso is only needed on first install. After that just run win.
+# Any user in the winvm group can run it. The shared folder gets the music dir
+# plus the home of whoever runs it. qemu runs as that user, so files windows
+# writes stay owned by them.
+#
+# Needs: qemu-desktop edk2-ovmf samba
+#
+# One-time setup (as root):
+#   groupadd winvm
+#   usermod -aG winvm <user>             # for each user, then log out and in
+#   echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", TAG+="uaccess"' \
+#       > /etc/udev/rules.d/70-iphone.rules
+#   udevadm control --reload             # then replug the phone
+#
+# Moving an existing vm here:
+#   mv ~<user>/software/win /home/win    # same partition, so it's instant
+#   chgrp -R winvm /home/win
+#   chmod 2770 /home/win
+#   chmod 660 /home/win/disk.qcow2 /home/win/uefi_vars.fd
 
 # --- settings ---------------------------------------------------------------
 
-VM_DIR=~/software/win
+VM_GROUP=winvm
+VM_DIR=/home/win                        # shared by all users in VM_GROUP
 DISK_IMAGE=$VM_DIR/disk.qcow2
 DISK_SIZE=50G
 UEFI_VARS=$VM_DIR/uefi_vars.fd          # per-vm copy, holds uefi settings
@@ -21,19 +39,53 @@ UEFI_VARS_TEMPLATE=/usr/share/edk2/x64/OVMF_VARS.4m.fd
 RAM=4G
 CPUS=4
 
-SHARED_FOLDER=/mnt/storage/jfin/audio   # visible in windows at \\10.0.2.4\qemu
+SHARE_DIR=$VM_DIR/share                 # visible in windows at \\10.0.2.4\qemu
+MUSIC_DIR=/mnt/storage/jfin/audio       # -> \\10.0.2.4\qemu\music
+                                        # $HOME -> \\10.0.2.4\qemu\home
 APPLE_USB_VENDOR_ID=0x05ac              # every apple usb device, incl. iphones
 
-INSTALL_ISO=$1                          # empty after first install
+INSTALL_ISO=${1:-}                      # empty after first install
+
+# --- check setup ------------------------------------------------------------
+
+if ! id -nG | grep -qw "$VM_GROUP"; then
+    echo "you're not in the $VM_GROUP group, see setup at the top of $0" >&2
+    exit 1
+fi
 
 # --- first run: create disk and uefi vars -----------------------------------
 
-mkdir -p "$VM_DIR"
+if [ ! -d "$VM_DIR" ]; then
+    # setgid so everything inside stays in VM_GROUP
+    sudo install -d -g "$VM_GROUP" -m 2770 "$VM_DIR"
+fi
 
 if [ ! -f "$DISK_IMAGE" ]; then
     qemu-img create -f qcow2 "$DISK_IMAGE" "$DISK_SIZE"
     cp "$UEFI_VARS_TEMPLATE" "$UEFI_VARS"
+    chmod 660 "$DISK_IMAGE" "$UEFI_VARS"   # writable by the other users too
 fi
+
+# --- shared folder ----------------------------------------------------------
+# qemu can only share one dir, so bind-mount music and $HOME into it
+
+mount_into_share() {
+    local src=$1 dst=$SHARE_DIR/$2
+    sudo mkdir -p "$dst"
+    mountpoint -q "$dst" && sudo umount "$dst"   # leftover from a crash
+    sudo mount --bind "$src" "$dst"
+}
+
+unmount_share() {
+    for dir in "$SHARE_DIR"/*; do
+        mountpoint -q "$dir" && sudo umount "$dir"
+    done
+}
+
+trap unmount_share EXIT
+
+mount_into_share "$MUSIC_DIR" music
+mount_into_share "$HOME" home
 
 # --- free the iPhone from the host ------------------------------------------
 
@@ -48,7 +100,7 @@ if [ -n "$INSTALL_ISO" ]; then
 fi
 
 # --- run the vm -------------------------------------------------------------
-# sudo is for raw usb access to the phone
+# no sudo: the udev rule gives the logged-in user access to the phone
 
 machine_args=(
     -enable-kvm -machine q35 -cpu host
@@ -66,22 +118,22 @@ disk_args=(
 )
 
 network_args=(
-    -nic "user,model=e1000e,smb=$SHARED_FOLDER"
+    -nic "user,model=e1000e,smb=$SHARE_DIR"
 )
 
 display_and_input_args=(
     -vga none
     -device qemu-xhci                                    # usb controller
     -device usb-tablet                                   # mouse that doesn't get stuck in the window
-    -device VGA,vgamem_mb=32,edid=on,xres=1920,yres=1080 # 1080p guest resolution
-    -display gtk,zoom-to-fit=on,full-screen=on           # stretch 1080p to fill the host screen
+    -device VGA,vgamem_mb=64,edid=on,xres=3840,yres=2160 # 4k needs >32MB vram
+    -display gtk,zoom-to-fit=on,full-screen=on
 )
 
 iphone_args=(
     -device "usb-host,vendorid=$APPLE_USB_VENDOR_ID"
 )
 
-sudo qemu-system-x86_64 \
+qemu-system-x86_64 \
     "${machine_args[@]}" \
     "${firmware_args[@]}" \
     "${disk_args[@]}" \

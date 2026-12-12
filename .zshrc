@@ -153,7 +153,7 @@ if [[ $HOST == desktop ]]; then
     # startx needs HOST
     export HOST
 
-    [[ -z "$DISPLAY" ]] && [[ $(id -u) != 0 ]] && exec startx
+    [[ -z "$DISPLAY" ]] && [[ $(id -u) != 0 ]] [[ "$XDG_VTNR" -eq 1 ]] && exec startx
 
 fi # }}}
 

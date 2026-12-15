@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+
+[[ -z "$1" ]] && echo provide url && exit
+path=${1#*://*/}; path=${path%/}
+n=$(awk -F/ '{print NF-1}' <<< "$path")
+wget\
+  --config=$HOME/.secrets/cloudflare\
+  --recursive\
+  --level=inf\
+  --no-parent\
+  --no-host-directories\
+  --timestamping\
+  --execute=robots=off\
+  --tries=5\
+  --retry-connrefused\
+  --wait=0.5\
+  --reject="index.html*"\
+  --cut-dirs=$n\
+  "$1"

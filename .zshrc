@@ -128,8 +128,9 @@ add-zsh-hook preexec __prompt_preexec
 add-zsh-hook precmd __prompt_precmd
 
 PROMPT='
-${__prompt_line}
-> ' # }}}
+%F{#999}${__prompt_line}
+> %f'
+# }}}
 
 # fzf{{{
 # Set up fzf key bindings and fuzzy completion
@@ -144,7 +145,6 @@ alias -g QUIET='> /dev/null 2>&1 & disown'
 alias rg='rg --colors=path:none --colors=line:none'
 alias ZZZ='sudo pacman -Syu --noconfirm; sudo shutdown now'
 alias aw='toggle-alt-win'
-alias bat='get-battery-capacity'
 alias calaters='start ~/software/calaters.jnlp'
 alias cp='cp -r'
 alias dot='git --git-dir=$HOME/.dotfiles.git --work-tree=$HOME'

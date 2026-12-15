@@ -222,10 +222,10 @@ if [[ $HOST == desktop ]]; then
     
     export BROWSER=/usr/bin/firefox
     export EDITOR=/usr/bin/vim
-    export OPENROUTER_API_KEY=$(< ~/.secrets/openrouter-api-key) 
-    export BRAVE_API_KEY=$(< ~/.secrets/brave-api-key) 
+    [[ -f ~/.secrets ]] && export OPENROUTER_API_KEY=$(< ~/.secrets/openrouter-api-key) 
+    [[ -f ~/.secrets ]] && export BRAVE_API_KEY=$(< ~/.secrets/brave-api-key) 
 
-    export PATH="$PATH:$HOME/.secrets/bin"
+    [[ -f ~/.secrets ]] && export PATH="$PATH:$HOME/.secrets/bin"
 
     alias mv='mv --no-clobber --verbose'
 

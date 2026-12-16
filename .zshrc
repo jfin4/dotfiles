@@ -129,7 +129,7 @@ add-zsh-hook precmd __prompt_precmd
 
 PROMPT='
 %F{#999}${__prompt_line}
-> %f'
+%# %f'
 # }}}
 
 # fzf{{{

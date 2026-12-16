@@ -1,10 +1,10 @@
-set folder = imaps://mail.privateemail.com
+set folder = imaps://imap.fastmail.com
 unmailboxes *
 mailboxes +INBOX +Drafts +Sent +Archive +Spam +Trash  
 
 # receive options
 set imap_user = john@jfin.net
-set imap_pass = `head -n1 ~/.secrets/privateemail`
+set imap_pass = `head -n1 ~/.secrets/john@jfin.net`
 set postponed = +Drafts
 set record = +Sent
 set spoolfile = +INBOX
@@ -14,5 +14,5 @@ set from = john@jfin.net
 set realname = 'John Inman'
 set signature = ~/.mutt/signature
 set smtp_pass = $imap_pass
-set smtp_url = smtp://$imap_user@mail.privateemail.com:587
+set smtp_url = smtp://$imap_user@smtp.fastmail.com:587
 my_hdr Bcc: $from

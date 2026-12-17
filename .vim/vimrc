@@ -73,6 +73,20 @@ function! SetFoldText()
 endfunction
 set foldtext=SetFoldText()
 
+" Pad the current line out to a set width with a fill character
+function! FillLine(char)
+  let width = 72
+  let line  = substitute(getline('.'), '\s*$', '', '')
+  let sep   = empty(line) ? '' : ' '
+  let n     = width - strdisplaywidth(line . sep)
+  if n > 0
+    call setline('.', line . sep . repeat(a:char, n))
+  endif
+endfunction
+
+nnoremap <leader>- :call FillLine('-')<CR>
+nnoremap <leader>= :call FillLine('=')<CR>
+
 " help
 function! s:TmuxHelp(topic) abort
   if empty($TMUX) | execute 'help' a:topic | return | endif

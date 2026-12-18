@@ -46,7 +46,7 @@ bindkey '^[[Z' reverse-menu-complete
 
 # fzf key bindings and fuzzy completion
 # order matters: fzf-tab must load after `fzf --zsh` so it takes over tab
-source <(fzf --zsh)
+(( $+commands[fzf] )) && source <(fzf --zsh)
 fzf_tab_plug=~/software/fzf-tab/fzf-tab.plugin.zsh
 [[ -f $fzf_tab_plug ]] && source $fzf_tab_plug
 # }}}
@@ -60,9 +60,12 @@ alias aw='toggle-alt-win'
 alias calaters='start ~/software/calaters.jnlp'
 alias cp='cp -r'
 alias dot='git --git-dir=$HOME/.dotfiles.git --work-tree=$HOME'
-alias la="ls -lha --group-directories-first"
-alias ll="ls -lh --group-directories-first"
-alias ls="ls -1F --group-directories-first"
+# --group-directories-first is gnu only
+ls_group=
+ls --group-directories-first / >/dev/null 2>&1 && ls_group=' --group-directories-first'
+alias la="ls -lha$ls_group"
+alias ll="ls -lh$ls_group"
+alias ls="ls -1F$ls_group"
 alias lynx='/usr/bin/lynx -cfg ~/.lynx/lynx.cfg -lss ~/.lynx/lynx.lss'
 alias mpv='mpv --profile=fast --hwdec=auto --sid=no --fullscreen'
 alias mutt='cd ~/unsorted; /usr/bin/mutt; cd -'
@@ -74,6 +77,12 @@ alias soz='source ~/.zshrc'
 alias todo='echo; Rscript ~/bin/get-todos.r'
 alias zzz='sudo systemctl suspend'
 alias pi='~/.pi/run'
+
+# zoxide
+if (( $+commands[zoxide] )); then
+    eval "$(zoxide init zsh)"
+    alias cd='z'
+fi
 # }}}
 
 # prompt{{{

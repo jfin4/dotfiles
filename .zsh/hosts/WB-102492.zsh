@@ -2,7 +2,7 @@
 
 # environment{{{
 export EDITOR=/usr/bin/vim
-export OPENROUTER_API_KEY=$(< ~/.secrets-wb/openrouter-api-key)
+[[ -f ~/.secrets-wb/openrouter-api-key ]] && export OPENROUTER_API_KEY=$(< ~/.secrets-wb/openrouter-api-key)
 export RCLONE_CONFIG=~/.config/rclone/rclone.conf
 # use local time, doesn't recognize 'Americal/Los_Angeles'
 export TZ='PST8PDT'
@@ -27,8 +27,6 @@ alias scp='/usr/bin/scp -F ~/.ssh/config'
 # }}}
 
 # zoxide{{{
-eval "$(zoxide init zsh)"
-alias cd='z'
 # Workaround for zoxide 0.10.0 MSYS2 cygpath bug (missing command substitution)
 __zoxide_pwd() {
     \command cygpath -w "$(\builtin pwd -L)"

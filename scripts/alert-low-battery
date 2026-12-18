@@ -1,15 +1,23 @@
 #!/usr/bin/env zsh
 
-# addition vars due to invoking from cron
-# more here:
+# Shows a notification when the battery is low. Run from cron, which lacks the
+# session's environment, so the display and bus are passed to notify-send:
 # https://wiki.archlinux.org/title/Desktop_notifications#Usage_in_programing
 
-capacity=$(< /sys/class/power_supply/BAT0/capacity)
-status=$(< /sys/class/power_supply/BAT0/status)
-# if [ $status = Discharging -a $capacity -le 100 ]; then
-if [ $status = Discharging -a $capacity -le 10 ]; then
-    sudo -u $USER \
-        DISPLAY=:0 \
-        DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
-        notify-send --expire-time=10000 --urgency=critical "Battery ${capacity}%"
+# settings -------------------------------------------------------------
+
+threshold=10
+battery=/sys/class/power_supply/BAT0
+
+# main -----------------------------------------------------------------
+
+capacity=$(< $battery/capacity)
+# not named status, which zsh reserves
+state=$(< $battery/status)
+
+if [[ $state == Discharging ]] && (( capacity <= threshold )); then
+  sudo -u $USER \
+    DISPLAY=:0 \
+    DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u $USER)/bus \
+    notify-send --expire-time=10000 --urgency=critical "Battery ${capacity}%"
 fi

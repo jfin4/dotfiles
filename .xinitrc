@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 
-# common
-# ------------------------------------------------------------------------------
+# common ---------------------------------------------------------------
 
+# breeze theme: qt apps take theirs from ~/.config/qt6ct, and libreoffice draws
+# with qt instead of gtk
 export QT_QPA_PLATFORMTHEME=qt6ct
-SAL_USE_VCLPLUGIN=qt6
+export SAL_USE_VCLPLUGIN=qt6
+
 xrdb ~/.Xresources
 xset -b
 dunst &
@@ -17,39 +19,35 @@ if [ -d /etc/X11/xinit/xinitrc.d ]; then
   unset f
 fi
 
-jfin_users=(jfin wb)
-is_jfin_user=0
+# guest ----------------------------------------------------------------
 
-for u in "${jfin_users[@]}"; do
-  [[ $u == "$USER" ]] && { is_jfin_user=1; break; }
-done
+case $USER in
+  jfin|wb) ;;
+  *) exec openbox-session ;;
+esac
 
-# guest
-# ------------------------------------------------------------------------------
-if (( ! is_jfin_user )); then
-  exec openbox-session
-fi
-
-# jfin accounts
-# ------------------------------------------------------------------------------
+# jfin accounts --------------------------------------------------------
 
 # status bar
 while true; do
-  xsetroot -name "$(status)"
+  xsetroot -name "$(print-status)"
   sleep 60
 done &
 
 # keyd layout indicator
-keyd_layout=/run/keyd-layout
-sudo install -m 666 /dev/null "$keyd_layout"
-while read -r line; do
-  if [[ $line == /* ]]; then
-    [[ $line == /xwin ]] && echo > $keyd_layout
-    [[ $line == /tmux ]] && echo tmux > $keyd_layout
-    xsetroot -name "$(status)"
-  fi
-done < <(keyd listen) &
+if command -v keyd > /dev/null; then
+  keyd_layout=/run/keyd-layout
+  sudo install -m 666 /dev/null "$keyd_layout"
+  while read -r line; do
+    if [[ $line == /* ]]; then
+      [[ $line == /xwin ]] && echo > $keyd_layout
+      [[ $line == /tmux ]] && echo tmux > $keyd_layout
+      xsetroot -name "$(print-status)"
+    fi
+  done < <(keyd listen) &
+fi
 
+# window manager, restarts on quit
 while true; do
   dwm
 done

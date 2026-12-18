@@ -1,29 +1,32 @@
-# set options
+# options --------------------------------------------------------------
+
 local({
   r <- getOption("repos")
   r["CRAN"] <- "https://cloud.r-project.org/"
   options(
     repos = r,
-    max.print = 500, 
-    help_type = "html",
+    max.print = 500,
+    help_type = "html"
+  )
+})
+
+# open urls and help in a tmux split, else keep r's default browser
+if (nzchar(Sys.getenv("TMUX")) && nzchar(Sys.which("w3m"))) {
+  options(
     browser = function(url) {
-      cmd <- sprintf("/usr/bin/w3m %s",
-                      shQuote(url))
+      cmd <- sprintf("w3m %s", shQuote(url))
       system2("tmux", c("split-window", "-bh", shQuote(cmd)))
       system2("tmux", c("select-layout", "main-vertical"))
     }
   )
-})
-
-# Machine-specific options
-if (Sys.info()["nodename"] == "desktop") {
-  options(
-    width = 125
-  )
 }
 
+# wide screen
+if (Sys.info()["nodename"] == "desktop") options(width = 125)
 
-# Custom utility operators and functions
+# utilities ------------------------------------------------------------
+
+# attached to the search path, so rm(list = ls()) leaves them alone
 local({
   .env <- new.env(parent = baseenv())
 
@@ -67,7 +70,7 @@ local({
     }
   }
 
-  # helper functions ------------------------------------------------------
+  # helper functions
 
   sort_input <- function(input, bin, cache_dir) {
     # remove
@@ -85,7 +88,7 @@ local({
                           \(x) fs::file_info(x)$modification_time)
     update_names <- keep_names[input_times > keep_times]
     loaded_names <- intersect(keep_names, ls(.GlobalEnv))
-    input_to_restore <- cache_objects[setdiff(keep_names, 
+    input_to_restore <- cache_objects[setdiff(keep_names,
                                               union(update_names,
                                                     loaded_names))]
 
@@ -108,22 +111,22 @@ local({
       object <- path |>
         readxl::excel_sheets() |>
         purrr::set_names() |>
-        purrr::map(\(sheet) 
+        purrr::map(\(sheet)
           readxl::read_excel(path, sheet = sheet, col_types = "text")
         ) |>
-        (\(wb) if (length(wb) == 1L) list_c(wb) else wb)()
+        (\(wb) if (length(wb) == 1L) purrr::list_c(wb) else wb)()
     } else if (stringr::str_detect(ext, "csv")) {
-      object <- path |> 
+      object <- path |>
         readr::read_csv(col_types = readr::cols(.default = "c"),
                         trim_ws = TRUE,
                         progress = FALSE)
     } else if (stringr::str_detect(ext, "txt")) {
-      object <- path |> 
+      object <- path |>
         readr::read_tsv(col_types = readr::cols(.default = "c"),
                         trim_ws = TRUE,
                         progress = FALSE)
     } else {
-      object <- path |> 
+      object <- path |>
         readr::read_delim(col_types = readr::cols(.default = "c"),
                         trim_ws = TRUE,
                         progress = FALSE)

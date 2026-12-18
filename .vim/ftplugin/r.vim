@@ -1,3 +1,5 @@
+" options and maps -----------------------------------------------------
+
 set nowrap
 set signcolumn=yes
 
@@ -7,15 +9,10 @@ inoremap <buffer> > \|>
 inoremap <buffer> >> >
 nnoremap <buffer> K :call SendCode(['help(<c-r><c-w>)'])<cr>
 
-function! EchoLastCommand()"{{{
-    let repl_file = GetReplFile()
-    let repl_command = printf('source("%s", echo = TRUE, max.deparse.length = Inf)',
-                \ repl_file)
-    call term_sendkeys(b:repl_buf, repl_command . "\r")
-endfunction
-command! EchoLastCommand call EchoLastCommand()
-"}}}
-function! DoWithObject(command, type = '') abort"{{{
+" inspect objects ------------------------------------------------------
+
+" <localleader>r{key}{motion} runs an r function on the text
+function! DoWithObject(command, type = '') abort
     if a:type == ''
         let &operatorfunc = function('DoWithObject', [a:command])
         return 'g@'
@@ -25,13 +22,13 @@ function! DoWithObject(command, type = '') abort"{{{
                 \ 'char': "`[v`]",
                 \ 'block': "`[\<C-V>`]",
                 \ }[a:type]
-    execute printf('silent normal! %s"ry', 
+    execute printf('silent normal! %s"ry',
                 \ selection)
     let object = split(@r, "\n")
                 \ ->map({_, v -> substitute(v, '\s*#.*', '', '')})
                 \ ->map({_, v -> substitute(v, '\s\+', ' ', '')})
-    let code = printf('%s({%s})', 
-                \ a:command, 
+    let code = printf('%s({%s})',
+                \ a:command,
                 \ object->join(''))
     call SendCode([code])
 endfunction
@@ -64,8 +61,9 @@ for keymap in keymaps
             \ keymap[1],
         \)
 endfor
-"}}}
-function! ViewObject(type = '') abort"{{{
+
+" write object to csv and open it
+function! ViewObject(type = '') abort
     if a:type == ''
         let &operatorfunc = 'ViewObject'
         return 'g@'
@@ -75,29 +73,28 @@ function! ViewObject(type = '') abort"{{{
                 \ 'char': "`[v`]",
                 \ 'block': "`[\<C-V>`]",
                 \ }[a:type]
-    execute printf('silent normal! %s"ry', 
+    execute printf('silent normal! %s"ry',
                 \ selection)
     let object = split(@r, "\n")
                 \ ->map({_, v -> substitute(v, '\s*#.*', '', '')})
                 \ ->map({_, v -> substitute(v, '\s\+', ' ', '')})
-    let file_name = printf('%s/.%s-%s.csv', 
+    let file_name = printf('%s/.%s-%s.csv',
                 \ expand('%:p:h'),
                 \ object->get(0)->substitute('\W\+', '', 'g'),
                 \ rand())
-    let uname = substitute(system('uname -s'), '\n', '', '')
-    if uname =~? 'MSYS' || uname =~? 'MINGW'
+    " msys path to windows path
+    if executable('cygpath')
         let file_name = file_name->substitute("^/c", "c:", "")
     endif
-    let code = printf('readr::write_csv({%s}, "%s", na = "")', 
-                \ object->join(''), 
+    let code = printf('readr::write_csv({%s}, "%s", na = "")',
+                \ object->join(''),
                 \ file_name)
     call SendCode([code])
     while 1
         if filereadable(file_name)
-            " execute printf('terminal visidata --theme=ascii8 %s', 
-            execute printf('call system(''start "%s"'')',
+            execute printf('call system(''open-file "%s"'')',
                         \ file_name)
-            execute printf('autocmd VimLeavePre * call delete("%s")', 
+            execute printf('autocmd VimLeavePre * call delete("%s")',
                         \ file_name)
             return
         endif
@@ -107,8 +104,11 @@ endfunction
 nnoremap <expr> <localleader>rv ViewObject()
 xnoremap <expr> <localleader>rv ViewObject()
 nnoremap <expr> <localleader>rvv ViewObject() .. '_'
-"}}}
-function! TogglePipe()"{{{
+
+" pipe -----------------------------------------------------------------
+
+" add or remove |> at the end of the line
+function! TogglePipe()
     let line = getline('.')
     if line =~ '|>'
         let new_line = substitute(line, '\s\?|>', '', '')
@@ -119,5 +119,4 @@ function! TogglePipe()"{{{
     endif
     call setline('.', new_line)
 endfunction
-nnoremap <buffer> <localleader>> :call TogglePipe()<cr> 
-"}}}
+nnoremap <buffer> <localleader>> :call TogglePipe()<cr>

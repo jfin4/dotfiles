@@ -1,40 +1,61 @@
 #!/usr/bin/env zsh
 
-# plugins
-plugins="
-    AndrewRadev/sideways.vim
-    bkad/camelcasemotion
-    garbas/vim-snipmate
-    honza/vim-snippets
-    junegunn/fzf
-    junegunn/fzf.vim
-    junegunn/vim-easy-align
-    lifepillar/vim-mucomplete
-    marcweber/vim-addon-mw-utils
-    mattn/vim-lsp-settings
-    michaeljsmith/vim-indent-object
-    prabirshrestha/vim-lsp
-    tpope/vim-commentary
-    tpope/vim-repeat
-    tpope/vim-surround
-"
+# Installs and updates the vim plugins listed here, and removes any others.
 
-# plugin directory
-dir=$HOME/.vim/pack/default/start
+# settings -------------------------------------------------------------
 
-#remove unused plugin
-existing=$(\ls $dir)
-for e in ${=existing}; do
-    ! echo $plugins | grep -q $e && rm -rf $dir/$e && echo removing $e
-done
+# github repos
+plugins=(
+  AndrewRadev/sideways.vim
+  bkad/camelcasemotion
+  garbas/vim-snipmate
+  honza/vim-snippets
+  junegunn/fzf
+  junegunn/fzf.vim
+  junegunn/vim-easy-align
+  lifepillar/vim-mucomplete
+  marcweber/vim-addon-mw-utils
+  mattn/vim-lsp-settings
+  michaeljsmith/vim-indent-object
+  prabirshrestha/vim-lsp
+  tpope/vim-commentary
+  tpope/vim-repeat
+  tpope/vim-surround
+)
+plugin_dir=$HOME/.vim/pack/default/start
 
-# update plugins
-for p in ${=plugins}; do
-    echo -e "\nupdate ${p#*/}"
-    git -C $dir/${p#*/} pull 2> /dev/null \
-        || git clone https://github.com/$p $dir/${p#*/}
-done 
+# main -----------------------------------------------------------------
 
-# update helptags
-echo -e "\nupdate helptags"
-vim --not-a-term +'helptags ALL' +quit > /dev/null
+main() {
+  remove_unlisted
+  local plugin
+  for plugin in $plugins; do
+    update $plugin
+  done
+  printf '\nupdate helptags\n'
+  vim --not-a-term +'helptags ALL' +quit > /dev/null
+}
+
+remove_unlisted() {
+  local installed names=(${plugins:t})
+  for installed in $plugin_dir/*(N/:t); do
+    # (Ie) is the index of an exact match, 0 if none
+    if (( ! $names[(Ie)$installed] )); then
+      echo "removing $installed"
+      # :? stops if a variable is empty
+      rm -rf "${plugin_dir:?}"/"${installed:?}"
+    fi
+  done
+}
+
+# pulls a plugin, or clones it if that fails because it's missing
+#   $1  github repo
+update() {
+  local dir=$plugin_dir/${1:t}
+  printf '\nupdate %s\n' ${1:t}
+  git -C $dir pull 2> /dev/null || git clone https://github.com/$1 $dir
+}
+
+# run ------------------------------------------------------------------
+
+main

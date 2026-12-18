@@ -1,5 +1,6 @@
 #!/usr/bin/env zsh
 
-# mupdf
-SumatraPDF-3.5.2-64.exe "$@" &> /dev/null & disown
+# Opens pdfs in sumatra, on windows.
+# usage: open-pdf <file>...
 
+SumatraPDF-3.5.2-64.exe "$@" &> /dev/null & disown

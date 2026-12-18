@@ -1,6 +1,9 @@
 #!/usr/bin/env zsh
 
+# Pulls these home files for the other users of this computer.
 
 for user in karen basilia ginny; do
-    sudo -u $user sh -c 'git --git-dir=$HOME/.dotfiles.git --work-tree=$HOME pull'
+  # single quotes, so HOME is the other user's
+  sudo -u $user sh -c \
+    'git --git-dir=$HOME/.home.git --work-tree=$HOME pull'
 done

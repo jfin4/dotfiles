@@ -60,7 +60,7 @@ static const Layout layouts[] = {
 static char dmenumon[2] = "0"; /* component of dmenucmd, manipulated in spawn() */
 static const char *dmenucmd[] = { "dmenu_run", "-m", dmenumon, "-fn", dmenufont, "-nb", col_bg, "-nf", col_norm, "-sb", col_bg, "-sf", col_sel, NULL };
 static const char *termcmd[]  = { "xterm", NULL };
-static const char *selwindow[]  = { "selwindow", NULL };
+static const char *selwindow[]  = { "select-window", NULL };
 static const char *screenshot_full[]  = { "screenshot", "full", NULL };
 static const char *screenshot_area[]  = { "screenshot", "area", NULL };
 

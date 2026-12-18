@@ -1,22 +1,35 @@
 #!/usr/bin/env Rscript
 
-# get old and new r versions
+# update r packages
+# 2026-12-18
+#
+# installs the packages of an old r version in the running version, which
+# starts with an empty library
+# usage: update-r-packages <old version>
+
+# get arguments
+# ==========================================================================={{{
+
 args <- commandArgs(trailingOnly = TRUE)
-old_ver <- args[1]
-new_ver <- args[2]
-if (is.na(new_ver)) stop("need versions: update-r-packages <old_ver> <new_ver>")
+if (length(args) != 1) {
+  stop("usage: update-r-packages <old version>",
+       call. = FALSE)
+}
 
-# define library location paths
-old_lib <- file.path("~", ".R", old_ver)
-new_lib <- file.path("~", ".R", new_ver)
+# see R_LIBS_USER in ~/.Renviron
+old_lib <- file.path("~", ".R", args[1])
 
-# make list of packages to install 
-old_pacs <- rownames(installed.packages(lib.loc = old_lib))
-new_pacs <- rownames(installed.packages())
-pacs_to_install <- setdiff(old_pacs, new_pacs)
+# }}}
+# install packages
+# ==========================================================================={{{
 
-# install pak package (requires that it has been installed before)
-if ("pak" %in% pacs_to_install) install.packages("pak")
+old_packages <- rownames(installed.packages(lib.loc = old_lib))
+new_packages <- rownames(installed.packages())
+missing_packages <- setdiff(old_packages, new_packages)
 
-# install remaining packages
-pak::pkg_install(pacs_to_install)
+# pak installs the rest
+if ("pak" %in% missing_packages) install.packages("pak")
+pak::pkg_install(missing_packages)
+
+# }}}
+# end

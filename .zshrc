@@ -1,52 +1,106 @@
-# options and variables{{{
-setopt extended_glob
-bindkey -e # }}}
+# path -----------------------------------------------------------------
 
-# completion{{{
-autoload -Uz compinit
-compinit
-zstyle ':completion:*' matcher-list 'm:{[:lower:]}={[:upper:]} r:|[._-]=** r:|=*'
-# default compdef for start is for ubuntu's pre-systemd init `upstart` 
-compdef _files start
-# }}}
+# zsh ties array `path` to string `PATH`; don't reuse `path` as a variable
+# -U drops duplicates, (N-/) drops missing directories
+typeset -U path
 
-# man{{{
+# work machine keeps its secrets separately
+secrets=~/.secrets
+[[ -d ~/.secrets-wb ]] && secrets=~/.secrets-wb
+
+path=(
+    ~/scripts(N-/)
+    ~/.local/bin(N-/)
+    ~/.cargo/bin(N-/)
+    $path
+    ~/AppData/Local/SumatraPDF(N-/)
+    ~/scoop/shims(N-/)
+    $secrets/bin(N-/)
+)
+# arrays can't be exported
+export PATH
+
+# environment ----------------------------------------------------------
+
+export EDITOR=vim
+# $+commands[x] is 1 if x is on PATH, else 0; (( )) is true if nonzero
+(( $+commands[firefox] )) && export BROWSER=$commands[firefox]
+
+# man
+# OSTYPE is set by zsh itself, fixed when zsh was compiled
 export MANWIDTH=80
-case $(uname) in
-  OpenBSD) export MANPAGER="vim +MANPAGER --not-a-term" ;;
-  *)       export MANPAGER="vim +MANPAGER --not-a-term -" ;;
+case $OSTYPE in
+    openbsd*) export MANPAGER="vim +MANPAGER --not-a-term" ;;
+    *)        export MANPAGER="vim +MANPAGER --not-a-term -" ;;
 esac
-# }}}
 
-# home, end, delete{{{
-bindkey  "^[[H"   beginning-of-line
-bindkey  "^[[F"   end-of-line
-bindkey  "^[[3~"  delete-char
-bindkey '^[[Z' reverse-menu-complete # }}}
+# windows rclone looks elsewhere by default
+[[ -f ~/.config/rclone/rclone.conf ]] &&
+    export RCLONE_CONFIG=~/.config/rclone/rclone.conf
 
-# path{{{
-[ -z "$initial_path" ] && initial_path="$PATH"
-export initial_path PATH  
+# windows: use local time, doesn't recognize 'America/Los_Angeles'
+# affects anything started from this shell, e.g. ls, git commits, R Sys.time()
+[[ $OSTYPE == (msys|cygwin)* ]] && export TZ='PST8PDT'
 
-scripts="$HOME/scripts"
-local_bin="$HOME/.local/bin"
-cargo_bin="$HOME/.cargo/bin"
-PATH="$scripts:$local_bin:$cargo_bin:$initial_path"
+# for use on the command line, set after TZ
+date=$(date +'%Y-%m-%d')
 
-# }}}
+# options and history --------------------------------------------------
 
-# history{{{
+setopt extended_glob
+
 setopt hist_ignore_all_dups
 setopt share_history
 HISTFILE=~/.histfile
 HISTSIZE=10000
-SAVEHIST=10000 # }}}
+SAVEHIST=10000
 
-# date{{{
-date=$(date +'%Y-%m-%d') # }}}
+# key bindings ---------------------------------------------------------
 
-# prompt{{{
-# mimics the default spaceship prompt, without colors or icons:
+# before fzf, which adds its own
+bindkey -e
+bindkey '^[[H'  beginning-of-line
+bindkey '^[[F'  end-of-line
+bindkey '^[[3~' delete-char
+bindkey '^[[Z'  reverse-menu-complete
+
+# completion -----------------------------------------------------------
+
+autoload -Uz compinit
+compinit
+# lowercase also matches uppercase, and parts match around . _ -
+# e.g. f.b completes to Foo.bar
+zstyle ':completion:*' matcher-list 'm:{[:lower:]}={[:upper:]} r:|[._-]=** r:|=*'
+
+# fzf and zoxide -------------------------------------------------------
+
+# https://github.com/junegunn/fzf
+# after compinit
+if (( $+commands[fzf] )); then
+    source <(fzf --zsh)
+    # https://github.com/Aloxaf/fzf-tab
+    # after fzf, takes over tab
+    fzf_tab_plug=~/software/fzf-tab/fzf-tab.plugin.zsh
+    [[ -f $fzf_tab_plug ]] && source $fzf_tab_plug
+fi
+
+# https://github.com/ajeetdsouza/zoxide
+if (( $+commands[zoxide] )); then
+    eval "$(zoxide init zsh)"
+    alias cd='z'
+    # workaround for zoxide 0.10.0 msys2 cygpath bug (missing command
+    # substitution)
+    if (( $+commands[cygpath] )); then
+        __zoxide_pwd() {
+            \command cygpath -w "$(\builtin pwd -L)"
+        }
+    fi
+fi
+
+# prompt ---------------------------------------------------------------
+
+# mimics the default spaceship prompt, without multiple colors or icons
+# https://spaceship-prompt.sh
 #   [user at host in ]dir[ on branch [status]][ took 3s]
 #   >
 setopt prompt_subst
@@ -134,115 +188,103 @@ add-zsh-hook precmd __prompt_precmd
 PROMPT='
 %F{#999}${__prompt_line}
 %# %f'
-# }}}
 
-# fzf{{{
-# Set up fzf key bindings and fuzzy completion
-source <(fzf --zsh) 
-fzf_tab_plug=~/software/fzf-tab/fzf-tab.plugin.zsh
-[[ -f $fzf_tab_plug ]] && source $fzf_tab_plug
-# }}}
+# aliases --------------------------------------------------------------
 
-# aliases{{{
-alias -g COPY='> /dev/clipboard'
+# global
+# to expand these inline, see 'magic abbreviation':
+# https://web.archive.org/web/20180329223229/http://zshwiki.org:80/home/examples/zleiab
+if (( $+commands[xsel] )); then
+    alias -g COPY='| xsel --clipboard -i'
+else
+    alias -g COPY='> /dev/clipboard'
+fi
 alias -g QUIET='> /dev/null 2>&1 & disown'
-alias rg='rg --colors=path:none --colors=line:none'
-alias ZZZ='sudo pacman -Syu --noconfirm; sudo shutdown now'
-alias aw='toggle-alt-win'
-alias calaters='start ~/software/calaters.jnlp'
+
+# files
 alias cp='cp -r'
-alias dot='git --git-dir=$HOME/.dotfiles.git --work-tree=$HOME'
-alias la="ls -lha --group-directories-first"
-alias ll="ls -lh --group-directories-first"
-alias ls="ls -1F --group-directories-first"
-alias lynx='/usr/bin/lynx -cfg ~/.lynx/lynx.cfg -lss ~/.lynx/lynx.lss'
-alias mpv='mpv --profile=fast --hwdec=auto --sid=no --fullscreen'
-alias mutt='cd ~/unsorted; /usr/bin/mutt; cd -'
 alias rm='trash'
-alias sig='get-signal-quality'
-alias sod='\cd ~/software/dwm; makepkg -sfic; \cd -'
-alias sot='tmux source-file ~/.tmux.conf'
-alias soz='source ~/.zshrc'
-alias todo='echo; Rscript ~/bin/get-todos.r' 
-alias zzz='sudo systemctl suspend' 
+if command ls --version &> /dev/null; then
+    # gnu coreutils
+    alias la='ls -lha --group-directories-first'
+    alias ll='ls -lh --group-directories-first'
+    alias ls='ls -1F --group-directories-first'
+    alias mv='mv --no-clobber --verbose'
+else
+    alias la='ls -lha'
+    alias ll='ls -lh'
+    alias ls='ls -1F'
+fi
+
+# programs
+alias lynx='lynx -cfg ~/.lynx/lynx.cfg -lss ~/.lynx/lynx.lss'
+alias mpv='mpv --profile=fast --hwdec=auto --sid=no --fullscreen'
+alias mutt='cd ~/unsorted; command mutt; cd -'
 alias pi='~/.pi/run'
-# }}}
-
-# zoxide
-eval "$(zoxide init zsh)"
-alias cd='z' 
-
-# wb{{{
-if [[ $HOST == WB-102492 ]]; then
-
-    export EDITOR=/usr/bin/vim
-    export OPENROUTER_API_KEY=$(< ~/.secrets-wb/openrouter-api-key) 
-    export RCLONE_CONFIG=~/.config/rclone/rclone.conf
-    # use local time, doesn't recognize 'Americal/Los_Angeles'
-    export TZ='PST8PDT'
-
+alias rg='rg --colors=path:none --colors=line:none'
+if [[ $OSTYPE == (msys|cygwin)* ]]; then
+    # msys ssh, not the one that ships with windows
     alias ssh='/usr/bin/ssh -F ~/.ssh/config'
     alias scp='/usr/bin/scp -F ~/.ssh/config'
-    
-    # path
-    sumatra="$HOME/AppData/Local/SumatraPDF"
-    r="$HOME/.local/bin/R.exe"
-    scoop="$HOME/scoop/shims"
-    secrets="$HOME/.secrets-wb/bin"
-    PATH="$PATH:$sumatra:$r:$scoop:$secrets"
-    
-    # shh
-    # if [[ -z "$SSH_AGENT_PID" ]]; then
-    #   eval $(ssh-agent -s) 
-    #   ssh-add ~/.ssh/id_ed25519
-    # fi &> /dev/null
-    
-    # zoxide
-    # Workaround for zoxide 0.10.0 MSYS2 cygpath bug (missing command substitution)
-    __zoxide_pwd() {
-        \command cygpath -w "$(\builtin pwd -L)"
-    }
+fi
 
-    # autohotkey
-    start ~/.script.ahk
+# shortcuts
+alias home='git --git-dir=$HOME/.home.git --work-tree=$HOME'
+alias sot='tmux source-file ~/.tmux.conf'
+alias soz='source ~/.zshrc'
+alias todo='echo; show-todos'
+(( $+commands[setxkbmap] )) && alias aw='toggle-alt-win'
+[[ -f ~/software/calaters.jnlp ]] &&
+    alias calaters='open-file ~/software/calaters.jnlp'
+[[ -d ~/software/dwm ]] &&
+    alias sod='\cd ~/software/dwm; makepkg -sfic; \cd -'
 
-    # update and start tmux
-    if [[ -z $TMUX ]]; then
-        tmux
-    fi
-fi # }}}
+# short names for ~/scripts, interactive only: other programs need the full name
+alias addprinter='add-printer'
+alias ahoy='torrent-over-vpn'
+alias ask='submit-openrouter-batch'
+alias bt='toggle-bluetooth-device'
+alias copy='copy-to-clipboard'
+alias efistub='create-efi-boot-entry'
+alias mime='set-default-app'
+alias mve='rename-files'
+alias org-files-by-date='organize-files-by-date'
+alias prod='show-productivity'
+alias pw='copy-password'
+alias readline='show-readline-keys'
+alias selwindow='select-window'
+alias start='open-file'
+alias status='print-status'
+alias sync='sync-work-dirs'
+alias todos='show-todos'
+alias wbdl='download-web-dir'
+alias win='run-windows-vm'
+alias yt='download-youtube-audio'
 
-# server{{{
-if [[ $HOST == server ]]; then
+# power
+if (( $+commands[systemctl] )); then
+    alias zzz='sudo systemctl suspend'
+    (( $+commands[pacman] )) &&
+        alias ZZZ='sudo pacman -Syu --noconfirm; sudo shutdown now'
+fi
 
-    export EDITOR=/usr/local/bin/vim
+# startup --------------------------------------------------------------
 
-    alias la="ls -lha"
-    alias ll="ls -lh"
-    alias ls="ls -1F"
-
-fi # }}}
-
-# desktop{{{
-if [[ $HOST == desktop ]]; then 
-    
-    export BROWSER=/usr/bin/firefox
-    export EDITOR=/usr/bin/vim
-    [[ -d ~/.secrets ]] && export OPENROUTER_API_KEY=$(< ~/.secrets/openrouter-api-key) 
-    [[ -d ~/.secrets ]] && export BRAVE_API_KEY=$(< ~/.secrets/brave-api-key) 
-
-    [[ -d ~/.secrets ]] && export PATH="$PATH:$HOME/.secrets/bin"
-
-    alias mv='mv --no-clobber --verbose'
-
-    # startx needs HOST
-    export HOST
-
-    [[ -z "$DISPLAY" ]] && [[ $(id -u) != 0 ]] && [[ "$XDG_VTNR" -eq 1 ]] && exec startx
-
-fi # }}}
-
-# notes{{{
-#
-# magic abbreviation
-# https://web.archive.org/web/20180329223229/http://zshwiki.org:80/home/examples/zleiab}}}
+# last, since these can take over the shell
+case $OSTYPE in
+    linux*)
+        # /dev/tty<number> is a real console, ssh and tmux get /dev/pts/*
+        # tty6 stays a text console, in case x breaks
+        if (( $+commands[startx] && UID != 0 )) &&
+           [[ -z $DISPLAY && $TTY == /dev/tty<-> && $TTY != /dev/tty6 ]]; then
+            # startx needs HOST
+            export HOST
+            exec startx
+        fi
+        ;;
+    msys*|cygwin*)
+        # autohotkey
+        open-file ~/.script.ahk
+        [[ -z $TMUX ]] && tmux
+        ;;
+esac

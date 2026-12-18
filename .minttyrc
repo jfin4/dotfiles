@@ -1,27 +1,43 @@
+# font -----------------------------------------------------------------
+
 Font=Terminess Nerd Font
 FontHeight=15
+FontWeight=500
+FontIsBold=no
+FontSmoothing=none
+BoldAsFont=no
+BoldAsColour=yes
+EmojiPlacement=stretch
+
+# keys -----------------------------------------------------------------
+
 ClipShortcuts=yes
 WindowShortcuts=no
 SwitchShortcuts=no
 ZoomShortcuts=no
 AltFnShortcuts=no
-CursorType=block
+KeyAlphaMode=yes
+KeyFunctions=ctrl+shift+v:paste
 
+# window ---------------------------------------------------------------
+
+Padding=16
+Scrollbar=none
 ScrollbackLines=10000
 Transparency=off
-Scrollbar=none
+CursorType=block
+CursorBlinks=yes
+
+# terminal -------------------------------------------------------------
+
 Term=xterm
-FontWeight=500
-FontIsBold=no
-FontSmoothing=none
-EmojiPlacement=stretch
 Locale=en_US
 Charset=UTF-8
-BoldAsFont=no
-BoldAsColour=yes
-CursorBlinks=yes
-Padding=16
+Answerback=
 BellType=0
+BellTaskbar=yes
+
+# colors ---------------------------------------------------------------
 
 # copy this file to /usr/share/mintty/themes/jfin
 #
@@ -54,8 +70,3 @@ White=153,153,153
 BoldWhite=255,255,255
 
 ThemeFile=jfin
-BellTaskbar=yes
-KeyAlphaMode=yes
-Answerback=
-
-KeyFunctions=ctrl+shift+v:paste

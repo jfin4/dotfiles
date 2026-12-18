@@ -1,6 +1,9 @@
 #!/usr/bin/env zsh
 
-sleep $((RANDOM % 3600)) 
-/usr/sbin/acme-client jfin.net 
-/usr/sbin/acme-client waterplots.com 
+# Renews the web server's certificates. Run from cron on the server.
+
+# a random delay, so requests don't all reach the issuer on the hour
+sleep $((RANDOM % 3600))
+/usr/sbin/acme-client jfin.net
+/usr/sbin/acme-client waterplots.com
 /usr/local/sbin/nginx -s reload

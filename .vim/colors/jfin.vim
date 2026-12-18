@@ -1,22 +1,10 @@
-"/usr/share/vim/vim90/colors/README.txt
+" see $VIMRUNTIME/colors/README.txt
 " help group-name highlight-groups cterm-colors
+
 let colors_name = 'jfin'
 set t_Co=16
 
-" set attributes of all groups to none{{{
-" redir => hloutput
-" silent highlight
-" redir END
-" for line in split(hloutput, "\n")
-"     if line =~# 'links to'  " Skip lines that define highlight links
-"         continue
-"     endif
-"     let group = matchstr(line, '^\S\+')
-"     if !empty(group)
-"         execute 'hi ' . group . ' ctermfg=none ctermbg=none cterm=none'
-"     endif
-" endfor
-"}}}
+" palette --------------------------------------------------------------
 
 " colors named by function
 let string = 'cyan'
@@ -25,10 +13,11 @@ let bg    = 'black' " bg
 let default = 'none'
 let comment   = 'gray'
 
-" assign colors{{{
+" groups ---------------------------------------------------------------
+
 " ['group', fg, bg, style]
 let attributes_list = [
-            \ ['comment', comment, default], 
+            \ ['comment', comment, default],
             \ ['constant', string, default],
             \ ['string', string, default],
             \ ['character', string, default],
@@ -79,10 +68,10 @@ let attributes_list = [
             \ ['directory', default, default],
             \ ['diffadd', default, visual],
             \ ['diffchange', default, default],
-            \ ['diffdelete', comment, default], 
+            \ ['diffdelete', comment, default],
             \ ['difftext', default, visual],
             \ ['difftextadd', default, default],
-            \ ['endofbuffer', comment, default], 
+            \ ['endofbuffer', comment, default],
             \ ['errormsg', default, default],
             \ ['vertsplit', default, bg],
             \ ['folded', comment, default],
@@ -146,16 +135,14 @@ let attributes_list = [
             \ ['warningmsg', default, default],
             \ ['wildmenu', default, visual],
             \ ]
-"}}}
 
-"set highligh group attributes                                         
-for attributes in attributes_list                                      
-    let command = printf('highlight %s ctermfg=%s ctermbg=%s cterm=%s',  
-                \ attributes->get(0),                                    
-                \ attributes->get(1, default),                           
-                \ attributes->get(2, default),                           
-                \ attributes->get(3, default))                           
-    execute command                                                   
-endfor                                                               
+" apply ----------------------------------------------------------------
 
-
+for attributes in attributes_list
+    let command = printf('highlight %s ctermfg=%s ctermbg=%s cterm=%s',
+                \ attributes->get(0),
+                \ attributes->get(1, default),
+                \ attributes->get(2, default),
+                \ attributes->get(3, default))
+    execute command
+endfor

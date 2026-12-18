@@ -1,17 +1,18 @@
 # https://wiki.archlinux.org/title/Mutt
 
-# accounts{{{
+# accounts -------------------------------------------------------------
+
 macro index g1 '<enter-command>source ~/.mutt/john@jfin.net<enter><change-folder>+INBOX<enter>' 'go to john@jfin.net'
 macro index g2 '<enter-command>source ~/.mutt/john@cowop.net<enter><change-folder>+INBOX<enter>' 'go to john@cowop.net'
 source ~/.mutt/john@jfin.net
-# }}}
 
-# cache{{{
+# cache ----------------------------------------------------------------
+
 set header_cache = ~/.cache/mutt/
 set message_cachedir = ~/.cache/mutt/
-# }}}
 
-# index{{{
+# index ----------------------------------------------------------------
+
 bind index D undelete-message
 bind index G last-entry
 bind index J next-page
@@ -34,9 +35,9 @@ set delete = yes
 set index_format = '%?X?@& ? %D %-20.20F %s'
 set sort = threads
 set sort_thread_groups = reverse-last-date
-# }}}
 
-# pager{{{
+# pager ----------------------------------------------------------------
+
 auto_view text/html
 bind pager G bottom
 bind pager J next-entry
@@ -50,34 +51,34 @@ bind pager l view-attachments
 macro pager d "<save-message>+Trash<enter>" "move to Trash"
 set display_filter="sed '/\\[-- /d'"
 set pager_index_lines=10
-# }}}
 
-# attachments{{{
+# attachments ----------------------------------------------------------
+
 bind attach <return> view-mailcap
 bind attach h exit
 bind attach l view-mailcap
 set mailcap_path  = ~/.mutt/mailcap
-# }}}
 
-# compose{{{
+# compose --------------------------------------------------------------
+
 set fast_reply = yes
 set include = yes
 set sig_on_top
-# }}}
 
-# browser{{{
+# browser --------------------------------------------------------------
+
 bind browser l select-entry
 set sleep_time = 0
-# }}}
 
-# alias{{{
+# alias ----------------------------------------------------------------
+
 set alias_file = ~/.mutt/aliases
 set reverse_alias = yes
 set sort_alias = alias
 source $alias_file
-# }}}
 
-# colors{{{
+# colors ---------------------------------------------------------------
+
 color attachment       default default
 # color body             default default '.*'
 color bold             default default
@@ -87,16 +88,15 @@ color header           white   default '.*'
 color index            white   default '~R' # read
 color index            white   default '~P' # from me
 color index            red     default '~D' # deleted
-color indicator        default yellow 
+color indicator        default yellow
 color markers          white   default
 color message          default default
 color normal           default default
 color prompt           default default
 color quoted           white   default
-color search           default yellow 
+color search           default yellow
 color signature        white   default
-color status           white   black  
+color status           white   black
 color tilde            white   default
 color tree             white   default
 color underline        default default
-# }}}

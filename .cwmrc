@@ -1,5 +1,7 @@
 # vim: commentstring=#\ %s
 
+# appearance -----------------------------------------------------------
+
 borderwidth 2
 color activeborder '#f9f'
 color inactiveborder '#333'
@@ -8,7 +10,12 @@ color menubg '#000'
 color font '#fff'
 color selfont '#fff'
 fontname 'Terminus:size=16'
+
+# groups ---------------------------------------------------------------
+
 sticky yes
+
+# key bindings ---------------------------------------------------------
 
 unbind-key all
 
@@ -29,6 +36,8 @@ bind-key 4-3 window-movetogroup-3
 bind-key 4-4 window-movetogroup-4
 bind-key 4-l group-cycle
 bind-key 4-h group-rcycle
+
+# reference ------------------------------------------------------------
 
 # options
 #

@@ -18,7 +18,7 @@ application/*; \
     attachment=%s\; \
     ext=${attachment##*.}\; \
     temp_file=/tmp/mutt-$(date '+\%s').$ext\; \
-    cp $application $temp_file\; \
+    cp $attachment $temp_file\; \
     xdg-open $temp_file &> /dev/null &
 
 image/*; \

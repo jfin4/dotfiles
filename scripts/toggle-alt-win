@@ -1,11 +1,16 @@
 #!/usr/bin/env zsh
 
-if [[ -f ~/.altwin ]]; then
-    setxkbmap -option
-    setxkbmap -option caps:escape
-    rm ~/.altwin
+# Swaps the alt and win keys, or swaps them back. Caps lock is escape either
+# way. The flag file records the current state.
+
+flag=~/.altwin
+
+# clears all options first, since setxkbmap adds to them
+setxkbmap -option
+if [[ -f $flag ]]; then
+  setxkbmap -option caps:escape
+  rm $flag
 else
-    setxkbmap -option
-    setxkbmap -option caps:escape -option altwin:swap_alt_win
-    touch ~/.altwin
+  setxkbmap -option caps:escape -option altwin:swap_alt_win
+  touch $flag
 fi

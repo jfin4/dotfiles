@@ -1,4 +1,5 @@
-" repl
+" repl pane ------------------------------------------------------------
+
 function! OpenRepl()
   let term_commands = {
         \ 'r': 'R --quiet --no-save --no-restore',
@@ -40,12 +41,15 @@ function! SetReplPane() abort
 endfunction
 command! SetReplPane call SetReplPane()
 
+" send code ------------------------------------------------------------
+
+" code goes through a file that the repl sources
 function! GetReplFile()
-  let repl_file = printf('%s/.%s.repl', 
+  let repl_file = printf('%s/.%s.repl',
         \ expand('%:p:h'),
         \ expand('%:t:r'))
-  let uname = substitute(system('uname -s'), '\n', '', '')
-  if uname =~? 'MSYS' || uname =~? 'MINGW'
+  " msys path to windows path
+  if executable('cygpath')
     let repl_file = repl_file->substitute("^/c", "c:", "")
   endif
   return repl_file
@@ -81,6 +85,8 @@ function! SendCode(code = [], echo = 1) abort
         \ term_command)
   call system(repl_command)
 endfunction
+
+" run ------------------------------------------------------------------
 
 function! RunMotion(type = '') abort
   if a:type == ''

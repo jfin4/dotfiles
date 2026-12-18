@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
 
-mode="${1:-area}"
-dir="$HOME/unsorted"
-mkdir -p "$dir"
-file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+# Saves a screenshot to ~/unsorted and copies it to the clipboard. Called by
+# key bindings in ~/.dwm-config.h.
+# usage: screenshot [full|area|window]
 
-case "$mode" in
+# settings -------------------------------------------------------------
+
+dir=$HOME/unsorted
+
+# main -----------------------------------------------------------------
+
+mkdir -p "$dir"
+file=$dir/$(date +%Y-%m-%d_%H-%M-%S).png
+
+case ${1:-area} in
   full)   maim "$file" ;;
   window) maim -i "$(xdotool getactivewindow)" "$file" ;;
   area)   maim -s -u "$file" ;;
-  *) echo "usage: $0 [full|area|window]" >&2; exit 1 ;;
+  *) echo "usage: ${0##*/} [full|area|window]" >&2; exit 1 ;;
 esac
 
 # user cancelled selection or maim failed
-[ -s "$file" ] || { rm -f "$file"; exit 0; }
+[[ -s $file ]] || { rm -f "$file"; exit 0; }
 
 xclip -selection clipboard -t image/png < "$file"
-command -v notify-send >/dev/null && notify-send "Screenshot saved" "$file"
+command -v notify-send > /dev/null && notify-send "Screenshot saved" "$file"

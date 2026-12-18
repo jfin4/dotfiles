@@ -1,50 +1,79 @@
-" first thing's first
-syntax on
-filetype indent on
-filetype plugin on
-colorscheme jfin
+" general --------------------------------------------------------------
 
-" define variables
+set encoding=utf-8
+filetype plugin indent on
 let mapleader = ' '
 let maplocalleader = ' '
 
-" other options
-set autoread 
+" files
+set autoread
 set autowrite
-set background=dark
-set belloff=all
-" set completeopt=menuone,longest
-set completeopt=menuone
-set encoding=utf-8
-set fillchars=vert:\ ,fold:\ ,eob:~,lastline:@
-set formatoptions=qlcjnr
-set hlsearch
-set ignorecase 
-set incsearch
-set mouse=
-set pastetoggle=<insert> 
-set scrolloff=5
-" set shell=bash
-" set shortmess-=S
-set ruler
-set signcolumn=yes
-set smartcase 
-set t_Co=16
-set ttimeoutlen=0 " exit command line mode immediately
-set undofile 
-set virtualedit=block
-set wildmenu
-set wildmode=full
-set wildignorecase
-
-" dir options
+set undofile
 set backupdir=~/.vim/backup
 set directory=~/.vim/swap
-set undodir=~/.vim/undo 
+set undodir=~/.vim/undo
 set viewdir=~/.vim/view
 set viminfo+=n~/.vim/.viminfo
 
-" maps
+" input
+set belloff=all
+set mouse=
+set pastetoggle=<insert>
+set ttimeoutlen=0 " exit command line mode immediately
+set virtualedit=block
+
+" search
+set hlsearch
+set ignorecase
+set incsearch
+set smartcase
+
+" completion
+set completeopt=menuone
+set wildignorecase
+set wildmenu
+set wildmode=full
+
+" appearance -----------------------------------------------------------
+
+" background and t_Co before colorscheme, which depends on them
+set background=dark
+set t_Co=16
+syntax on
+colorscheme jfin
+
+set fillchars=vert:\ ,fold:\ ,eob:~,lastline:@
+set ruler
+set scrolloff=5
+set signcolumn=yes
+
+" indentation and wrapping ---------------------------------------------
+
+set autoindent
+set expandtab
+set shiftround
+set shiftwidth=2
+set tabstop=2
+
+set breakindent
+set breakindentopt=shift:0
+set formatoptions=qlcjnr
+set linebreak
+set showbreak=+++\ 
+set textwidth=78
+
+" folds ----------------------------------------------------------------
+
+set foldlevelstart=0
+set foldmethod=marker
+function! SetFoldText()
+  return getline(v:foldstart)->substitute('{{{', '}}}', '')
+endfunction
+set foldtext=SetFoldText()
+let g:markdown_folding = 1
+
+" maps -----------------------------------------------------------------
+
 nnoremap <cr> :write<cr>
 nnoremap <silent> <esc> :noh<cr>
 tnoremap <esc><esc> <c-\><c-n>
@@ -53,27 +82,9 @@ nnoremap <leader>n /\<=expand('<cword>')<cr>\><cr>
 nnoremap j gj
 nnoremap k gk
 
-" indentation
-set autoindent 
-set breakindent 
-set breakindentopt=shift:0
-set expandtab 
-set linebreak 
-set shiftround 
-set shiftwidth=2
-set showbreak=+++\ 
-set tabstop=2
-set textwidth=78 
+" functions and commands -----------------------------------------------
 
-" folds
-set foldlevelstart=0
-set foldmethod=marker
-function! SetFoldText() 
-  return getline(v:foldstart)->substitute('{{{', '}}}', '') 
-endfunction
-set foldtext=SetFoldText()
-
-" Pad the current line out to a set width with a fill character
+" pad the current line out to a set width with a fill character
 function! FillLine(char)
   let width = 72
   let line  = substitute(getline('.'), '\s*$', '', '')
@@ -87,7 +98,51 @@ endfunction
 nnoremap <leader>- :call FillLine('-')<CR>
 nnoremap <leader>= :call FillLine('=')<CR>
 
-" help
+" copy to clipboard
+function! CopyToClipboard(type = '') abort
+    " operator boilerplate
+    if a:type == ''
+        let &operatorfunc = 'CopyToClipboard'
+        return 'g@'
+    endif
+    let selection = {
+                \ 'line': "'[V']",
+                \ 'char': "`[v`]",
+                \ 'block': "`[\<C-V>`]",
+                \ }[a:type]
+
+    execute printf('normal! %s"+y', selection)
+endfunction
+nnoremap <expr> Y CopyToClipboard()
+xnoremap <expr> Y CopyToClipboard()
+nnoremap <expr> YY CopyToClipboard() .. '_'
+
+" convert windows path to unix
+function! Win2Unix()
+    execute 's/\\/\//g'
+    execute 's/[cC]:\//\/c\/'
+endfunction
+command! Win2Unix silent! call Win2Unix()
+
+" open the path or url on the current line, see ~/scripts/open-file
+function! Start()
+    let link = getline(line('.'))->trim()
+    call system('open-file ' .. shellescape(link))
+endfunction
+command! Start call Start()
+
+" get highlight group
+function! GetHighlight()
+    let hi    = synIDattr(synID(line('.'), col('.'), 1), 'name')
+    let trans = synIDattr(synID(line('.'), col('.'), 0), 'name')
+    let lo    = synIDattr(synIDtrans(synID(line('.'), col('.'), 1)), 'name')
+    echo 'hi:' . hi . ', trans:' . trans . ', lo:' . lo
+endfunction
+command! GetHighlight call GetHighlight()
+
+" help and man ---------------------------------------------------------
+
+" open help in a tmux split
 function! s:TmuxHelp(topic) abort
   if empty($TMUX) | execute 'help' a:topic | return | endif
   let cmd = 'vim -c ' . shellescape('help ' . a:topic) . ' -c only'
@@ -95,11 +150,72 @@ function! s:TmuxHelp(topic) abort
   call system('tmux select-layout main-vertical')
 endfunction
 command! -nargs=? -complete=help TH call s:TmuxHelp(<q-args>)
-" only expand on : not eg /; only expand on ^h$ not eg ^horizontal$ 
+" only expand on : not eg /; only expand on ^h$ not eg ^horizontal$
 cnoreabbrev <expr> h    getcmdtype()==':' && getcmdline()==#'h'    ? 'TH' : 'h'
 cnoreabbrev <expr> help getcmdtype()==':' && getcmdline()==#'help' ? 'TH' : 'help'
 
-" snippets
+" MANPAGER, see ~/.zshrc
+augroup man
+    au!
+    autocmd FileType man nnoremap <buffer> q ZZ
+augroup end
+
+" plugins --------------------------------------------------------------
+
+" installed by ~/scripts/update-vim-plugins
+
+" camelcasemotion
+" https://github.com/bkad/camelcasemotion
+let g:camelcasemotion_key = '<leader>'
+
+" easy align
+" https://github.com/junegunn/vim-easy-align
+vmap <Enter> <Plug>(EasyAlign)
+nmap ga <Plug>(EasyAlign)
+
+" fzf
+" https://github.com/junegunn/fzf.vim
+let g:fzf_colors = { 'border':  ['fg', 'vertsplit'] }
+let g:fzf_layout = { 'down': '80%' }
+nmap <leader>/ :BLines<cr>
+cnoreabbrev <expr> todo    getcmdtype()==':' && getcmdline()==#'todo'    ? 'BLines #todo' : 'todo'
+
+" lsp
+" https://github.com/prabirshrestha/vim-lsp
+" https://github.com/mattn/vim-lsp-settings
+let g:lsp_use_native_client = 1
+let g:lsp_format_sync_timeout = 1000
+let g:lsp_semantic_enabled = 0
+let g:lsp_diagnostics_enabled = 0
+let g:lsp_completion_documentation_enabled = 0
+let g:lsp_document_code_action_signs_enabled = 0
+let g:lsp_signature_help_enabled = 0
+let g:lsp_show_message_request_enabled = 0
+inoremap <c-k> <c-o><plug>(lsp-signature-help)
+set omnifunc=lsp#complete
+let g:lsp_settings_enable_suggestions = 0
+
+" mucomplete
+" https://github.com/lifepillar/vim-mucomplete
+" if missing, these maps would break typing l and tab
+if !empty(globpath(&packpath, 'pack/*/start/vim-mucomplete'))
+    let g:mucomplete#no_mappings = 1
+    let g:mucomplete#chains = {
+        \ 'default' : ['snip', 'path', 'keyp', 'omni', 'dict', 'uspl'],
+        \ }
+    inoremap <tab> <plug>(MUcompleteFwd)
+    inoremap <s-tab> <plug>(MUcompleteBwd)
+    inoremap <c-j> <plug>(MUcompleteCycFwd)
+    inoremap <expr> l mucomplete#extend_bwd("l")
+endif
+
+" sideways
+" https://github.com/AndrewRadev/sideways.vim
+nnoremap <leader>ah :SidewaysLeft<cr>
+nnoremap <leader>al :SidewaysRight<cr>
+
+" snipmate
+" https://github.com/garbas/vim-snipmate
 let g:snipMate = get(g:, 'snipMate', {
             \ 'always_choose_first' : 1,
             \ 'no_match_completion_feedkeys_chars' : '',
@@ -113,134 +229,11 @@ augroup snipmate
    autocmd bufleave *.snippets SnipMateLoadScope %
 augroup end
 
-" mucomplete
-let g:mucomplete#no_mappings = 1
-let g:mucomplete#chains = {
-    \ 'default' : ['snip', 'path', 'keyp', 'omni', 'dict', 'uspl'],
-    \ }
-inoremap <tab> <plug>(MUcompleteFwd)
-inoremap <s-tab> <plug>(MUcompleteBwd)
-inoremap <c-j> <plug>(MUcompleteCycFwd)
-inoremap <expr> l mucomplete#extend_bwd("l")
+" reload config on save ------------------------------------------------
 
-" get highlight group
-function! GetHighlight()
-    let hi    = synIDattr(synID(line('.'), col('.'), 1), 'name')
-    let trans = synIDattr(synID(line('.'), col('.'), 0), 'name')
-    let lo    = synIDattr(synIDtrans(synID(line('.'), col('.'), 1)), 'name')
-    echo 'hi:' . hi . ', trans:' . trans . ', lo:' . lo
-endfunction
-command GetHighlight call GetHighlight()
-
-" source updated config files 
 augroup vimrc
     au!
     autocmd BufWritePost vimrc source <afile>
     autocmd BufWritePost */plugin/*.vim  source <afile>
     autocmd BufWritePost */colors/*.vim  source <afile>
-augroup end
-
-" fzf
-let g:fzf_colors = { 'border':  ['fg', 'vertsplit'] }
-let g:fzf_layout = { 'down': '80%' }
-
-" lsp
-let g:lsp_use_native_client = 1
-let g:lsp_format_sync_timeout = 1000
-let g:lsp_semantic_enabled = 0
-let g:lsp_diagnostics_enabled = 0
-let g:lsp_completion_documentation_enabled = 0
-let g:lsp_document_code_action_signs_enabled = 0
-let g:lsp_signature_help_enabled = 0
-let g:lsp_show_message_request_enabled = 0 " silence 
-inoremap <c-k> <c-o><plug>(lsp-signature-help)
-set omnifunc=lsp#complete
-
-" lsp-settings
-let g:lsp_settings_enable_suggestions = 0
-
-" sideways
-nnoremap <leader>ah :SidewaysLeft<cr>
-nnoremap <leader>al :SidewaysRight<cr>
-
-" utilities
-
-function! Win2Unix()
-    execute 's/\\/\//g'
-    execute 's/[cC]:\//\/c\/'
-endfunction
-command! Win2Unix silent! call Win2Unix()
-
-function! Start()
-    let link = getline(line('.'))->trim()
-    call system('start ' .. shellescape(link))
-endfunction
-command! Start call Start()
-
-" markdown
-let g:markdown_folding = 1
-
-" notes
-cnoreabbrev <expr> todo    getcmdtype()==':' && getcmdline()==#'todo'    ? 'BLines #todo' : 'todo'
-
-" copy to clipboard
-function! CopyToClipboard(type = '') abort
-    
-    " operator boilerplate
-    if a:type == ''
-        let &operatorfunc = 'CopyToClipboard'
-        return 'g@'
-    endif
-    let selection = {
-                \ 'line': "'[V']",
-                \ 'char': "`[v`]",
-                \ 'block': "`[\<C-V>`]",
-                \ }[a:type]
-    
-    " os specific
-    if has("win64")
-        execute printf('normal! %s"*y',
-                    \ selection)
-    elseif has("unix")
-        execute printf('normal! %s"+y',
-                    \ selection)
-    endif
-endfunction
-nnoremap <expr> Y CopyToClipboard()
-xnoremap <expr> Y CopyToClipboard()
-nnoremap <expr> YY CopyToClipboard() .. '_'
-
-" camel case
-let g:camelcasemotion_key = '<leader>'
-
-" map <silent> w <Plug>CamelCaseMotion_w
-" map <silent> b <Plug>CamelCaseMotion_b
-" map <silent> e <Plug>CamelCaseMotion_e
-" map <silent> ge <Plug>CamelCaseMotion_ge
-" sunmap w
-" sunmap b
-" sunmap e
-" sunmap ge
-
-" omap <silent> iw <Plug>CamelCaseMotion_iw
-" xmap <silent> iw <Plug>CamelCaseMotion_iw
-" omap <silent> ib <Plug>CamelCaseMotion_ib
-" xmap <silent> ib <Plug>CamelCaseMotion_ib
-" omap <silent> ie <Plug>CamelCaseMotion_ie
-" xmap <silent> ie <Plug>CamelCaseMotion_ie
-
-" imap <silent> <S-Left> <C-o><Plug>CamelCaseMotion_b
-" imap <silent> <S-Right> <C-o><Plug>CamelCaseMotion_w
-
-" easy align
-vmap <Enter> <Plug>(EasyAlign)
-nmap ga <Plug>(EasyAlign)
-
-" fzf
-nmap <leader>/ :BLines<cr>
-
-" man pager
-augroup man
-   au!
-   autocmd FileType man nnoremap q ZZ
 augroup end

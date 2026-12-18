@@ -1,34 +1,23 @@
-# options and variables{{{
-setopt extended_glob
-bindkey -e # }}}
-
-# completion{{{
-autoload -Uz compinit
-compinit
-zstyle ':completion:*' matcher-list 'm:{[:lower:]}={[:upper:]} r:|[._-]=** r:|=*'
-# default compdef for start is for ubuntu's pre-systemd init `upstart` 
-compdef _files start
-# }}}
-
-# man{{{
-export MANWIDTH=80
-export MANPAGER="vim +MANPAGER --not-a-term -"
-# }}}
-
-# home, end, delete{{{
-bindkey  "^[[H"   beginning-of-line
-bindkey  "^[[F"   end-of-line
-bindkey  "^[[3~"  delete-char
-bindkey '^[[Z' reverse-menu-complete # }}}
-
-# path{{{
+# environment{{{
+# path
 [ -z "$initial_path" ] && initial_path="$PATH"
-export initial_path PATH  
+export initial_path PATH
 
-scripts="$HOME/scripts" 
-local_bin="$HOME/.local/bin" 
+scripts="$HOME/scripts"
+local_bin="$HOME/.local/bin"
 PATH="$scripts:$local_bin:$initial_path"
 
+# man
+export MANWIDTH=80
+export MANPAGER="vim +MANPAGER --not-a-term -"
+
+# date
+date=$(date +'%Y-%m-%d')
+# }}}
+
+# options{{{
+setopt extended_glob
+setopt prompt_subst
 # }}}
 
 # history{{{
@@ -36,16 +25,60 @@ setopt hist_ignore_all_dups
 setopt share_history
 HISTFILE=~/.histfile
 HISTSIZE=10000
-SAVEHIST=10000 # }}}
+SAVEHIST=10000
+# }}}
 
-# date{{{
-date=$(date +'%Y-%m-%d') # }}}
+# completion{{{
+autoload -Uz compinit
+compinit
+zstyle ':completion:*' matcher-list 'm:{[:lower:]}={[:upper:]} r:|[._-]=** r:|=*'
+# default compdef for start is for ubuntu's pre-systemd init `upstart`
+compdef _files start
+# }}}
 
-# prompt{{{
-# mimics the default spaceship prompt, without colors or icons:
-#   [user at host in ]dir[ on branch [status]][ took 3s]
-#   >
-setopt prompt_subst
+# keybindings{{{
+bindkey -e
+
+# home, end, delete, shift-tab
+bindkey  "^[[H"   beginning-of-line
+bindkey  "^[[F"   end-of-line
+bindkey  "^[[3~"  delete-char
+bindkey '^[[Z' reverse-menu-complete
+
+# fzf key bindings and fuzzy completion
+# order matters: fzf-tab must load after `fzf --zsh` so it takes over tab
+source <(fzf --zsh)
+fzf_tab_plug=~/software/fzf-tab/fzf-tab.plugin.zsh
+[[ -f $fzf_tab_plug ]] && source $fzf_tab_plug
+# }}}
+
+# aliases{{{
+alias -g COPY='> /dev/clipboard'
+alias -g QUIET='> /dev/null 2>&1 & disown'
+alias rg='rg --colors=path:none --colors=line:none'
+alias ZZZ='sudo pacman -Syu --noconfirm; sudo shutdown now'
+alias aw='toggle-alt-win'
+alias calaters='start ~/software/calaters.jnlp'
+alias cp='cp -r'
+alias dot='git --git-dir=$HOME/.dotfiles.git --work-tree=$HOME'
+alias la="ls -lha --group-directories-first"
+alias ll="ls -lh --group-directories-first"
+alias ls="ls -1F --group-directories-first"
+alias lynx='/usr/bin/lynx -cfg ~/.lynx/lynx.cfg -lss ~/.lynx/lynx.lss'
+alias mpv='mpv --profile=fast --hwdec=auto --sid=no --fullscreen'
+alias mutt='cd ~/unsorted; /usr/bin/mutt; cd -'
+alias rm='trash'
+alias sig='get-signal-quality'
+alias sod='\cd ~/software/dwm; makepkg -sfic; \cd -'
+alias sot='tmux source-file ~/.tmux.conf'
+alias soz='source ~/.zshrc'
+alias todo='echo; Rscript ~/bin/get-todos.r'
+alias zzz='sudo systemctl suspend'
+alias pi='~/.pi/run'
+# }}}
+
+# functions{{{
+# prompt helpers, see prompt section
 zmodload zsh/datetime
 
 __prompt_fmt_time() {
@@ -122,7 +155,12 @@ __prompt_precmd() {
     __prompt_git
     __prompt_line="$user_host$__prompt_dir$__prompt_git_info$__prompt_took"
 }
+# }}}
 
+# prompt{{{
+# mimics the default spaceship prompt, without colors or icons:
+#   [user at host in ]dir[ on branch [status]][ took 3s]
+#   >
 autoload -Uz add-zsh-hook
 add-zsh-hook preexec __prompt_preexec
 add-zsh-hook precmd __prompt_precmd
@@ -132,66 +170,37 @@ PROMPT='
 %# %f'
 # }}}
 
-# fzf{{{
-# Set up fzf key bindings and fuzzy completion
-source <(fzf --zsh) 
-fzf_tab_plug=~/software/fzf-tab/fzf-tab.plugin.zsh
-[[ -f $fzf_tab_plug ]] && source $fzf_tab_plug
-# }}}
-
-# aliases{{{
-alias -g COPY='> /dev/clipboard'
-alias -g QUIET='> /dev/null 2>&1 & disown'
-alias rg='rg --colors=path:none --colors=line:none'
-alias ZZZ='sudo pacman -Syu --noconfirm; sudo shutdown now'
-alias aw='toggle-alt-win'
-alias calaters='start ~/software/calaters.jnlp'
-alias cp='cp -r'
-alias dot='git --git-dir=$HOME/.dotfiles.git --work-tree=$HOME'
-alias la="ls -lha --group-directories-first"
-alias ll="ls -lh --group-directories-first"
-alias ls="ls -1F --group-directories-first"
-alias lynx='/usr/bin/lynx -cfg ~/.lynx/lynx.cfg -lss ~/.lynx/lynx.lss'
-alias mpv='mpv --profile=fast --hwdec=auto --sid=no --fullscreen'
-alias mutt='cd ~/unsorted; /usr/bin/mutt; cd -'
-alias rm='trash'
-alias sig='get-signal-quality'
-alias sod='\cd ~/software/dwm; makepkg -sfic; \cd -'
-alias sot='tmux source-file ~/.tmux.conf'
-alias soz='source ~/.zshrc'
-alias todo='echo; Rscript ~/bin/get-todos.r' 
-alias zzz='sudo systemctl suspend' 
-alias pi='~/.pi/run'
-# }}}
+# host-specific{{{
+# kept last: these override the defaults above, and may exec startx or tmux
 
 # wb{{{
 if [[ $HOST == WB-102492 ]]; then
 
     export EDITOR=/usr/bin/vim
-    export OPENROUTER_API_KEY=$(< ~/.secrets-wb/openrouter-api-key) 
+    export OPENROUTER_API_KEY=$(< ~/.secrets-wb/openrouter-api-key)
     export RCLONE_CONFIG=~/.config/rclone/rclone.conf
     # use local time, doesn't recognize 'Americal/Los_Angeles'
     export TZ='PST8PDT'
 
     alias ssh='/usr/bin/ssh -F ~/.ssh/config'
     alias scp='/usr/bin/scp -F ~/.ssh/config'
-    
+
     # path
     sumatra="$HOME/AppData/Local/SumatraPDF"
     r="$HOME/.local/bin/R.exe"
     scoop="$HOME/scoop/shims"
     secrets="$HOME/.secrets-wb/bin"
     PATH="$PATH:$sumatra:$r:$scoop:$secrets"
-    
+
     # shh
     # if [[ -z "$SSH_AGENT_PID" ]]; then
-    #   eval $(ssh-agent -s) 
+    #   eval $(ssh-agent -s)
     #   ssh-add ~/.ssh/id_ed25519
     # fi &> /dev/null
-    
+
     # zoxide
     eval "$(zoxide init zsh)"
-    alias cd='z' 
+    alias cd='z'
     # Workaround for zoxide 0.10.0 MSYS2 cygpath bug (missing command substitution)
     __zoxide_pwd() {
         \command cygpath -w "$(\builtin pwd -L)"
@@ -218,12 +227,12 @@ if [[ $HOST == server ]]; then
 fi # }}}
 
 # desktop{{{
-if [[ $HOST == desktop ]]; then 
-    
+if [[ $HOST == desktop ]]; then
+
     export BROWSER=/usr/bin/firefox
     export EDITOR=/usr/bin/vim
-    [[ -d ~/.secrets ]] && export OPENROUTER_API_KEY=$(< ~/.secrets/openrouter-api-key) 
-    [[ -d ~/.secrets ]] && export BRAVE_API_KEY=$(< ~/.secrets/brave-api-key) 
+    [[ -d ~/.secrets ]] && export OPENROUTER_API_KEY=$(< ~/.secrets/openrouter-api-key)
+    [[ -d ~/.secrets ]] && export BRAVE_API_KEY=$(< ~/.secrets/brave-api-key)
 
     [[ -d ~/.secrets ]] && export PATH="$PATH:$HOME/.secrets/bin"
 
@@ -231,14 +240,15 @@ if [[ $HOST == desktop ]]; then
 
     # zoxide
     eval "$(zoxide init zsh)"
-    alias cd='z' 
-    
+    alias cd='z'
+
     # startx needs HOST
     export HOST
 
     [[ -z "$DISPLAY" ]] && [[ $(id -u) != 0 ]] && [[ "$XDG_VTNR" -eq 1 ]] && exec startx
 
 fi # }}}
+# }}}
 
 # notes{{{
 #

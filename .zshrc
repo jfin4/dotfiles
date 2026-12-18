@@ -12,7 +12,10 @@ compdef _files start
 
 # man{{{
 export MANWIDTH=80
-export MANPAGER="vim +MANPAGER --not-a-term -"
+case $(uname) in
+  OpenBSD) export MANPAGER="vim +MANPAGER --not-a-term" ;;
+  *)       export MANPAGER="vim +MANPAGER --not-a-term -" ;;
+esac
 # }}}
 
 # home, end, delete{{{

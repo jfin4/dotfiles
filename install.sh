@@ -1,30 +1,30 @@
 #!/bin/sh
 
 
-repo_url="https://github.com/jfin4/dotfiles"
+repo_url="https://github.com/jfin4/home"
 
 # checkout main branch by default
 branch="${1:-main}"
 
 cd $HOME
 
-git_dir=.dotfiles.git
+git_dir=.home.git
 [[ -d "$git_dir" ]] && rm -rf "$git_dir"
 git clone --bare "$repo_url" "$git_dir"
 
-function dot {
+function home {
    git --git-dir=$git_dir --work-tree=$HOME "$@"
 }
 
 existing_files=$(\
-    dot switch "$branch" 2>&1 |\
+    home switch "$branch" 2>&1 |\
     grep "^	" |\
     sed "s/^	//" |\
     uniq
 )
 
 if [[ -n "$existing_files" ]]; then
-    bak_dir=dotfiles.bak
+    bak_dir=home.bak
     if [[ -d "$bak_dir" ]]; then
         echo
         echo "$bak_dir exists; rename to backup up files"
@@ -43,11 +43,11 @@ if [[ -n "$existing_files" ]]; then
         xargs -I{} rm {}
 fi
 
-dot switch "$branch"
+home switch "$branch"
 
 # # addresses cr/lf compatibility issue between dos/unix
-dot restore .
+home restore .
 
-dot pull --set-upstream origin "$branch"
+home pull --set-upstream origin "$branch"
 
 cd -

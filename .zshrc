@@ -17,7 +17,6 @@ date=$(date +'%Y-%m-%d')
 
 # options{{{
 setopt extended_glob
-setopt prompt_subst
 # }}}
 
 # history{{{
@@ -77,8 +76,12 @@ alias zzz='sudo systemctl suspend'
 alias pi='~/.pi/run'
 # }}}
 
-# functions{{{
-# prompt helpers, see prompt section
+# prompt{{{
+setopt prompt_subst
+
+# mimics the default spaceship prompt, without colors or icons:
+#   [user at host in ]dir[ on branch [status]][ took 3s]
+#   >
 zmodload zsh/datetime
 
 __prompt_fmt_time() {
@@ -155,12 +158,7 @@ __prompt_precmd() {
     __prompt_git
     __prompt_line="$user_host$__prompt_dir$__prompt_git_info$__prompt_took"
 }
-# }}}
 
-# prompt{{{
-# mimics the default spaceship prompt, without colors or icons:
-#   [user at host in ]dir[ on branch [status]][ took 3s]
-#   >
 autoload -Uz add-zsh-hook
 add-zsh-hook preexec __prompt_preexec
 add-zsh-hook precmd __prompt_precmd
@@ -171,83 +169,9 @@ PROMPT='
 # }}}
 
 # host-specific{{{
-# kept last: these override the defaults above, and may exec startx or tmux
-
-# wb{{{
-if [[ $HOST == WB-102492 ]]; then
-
-    export EDITOR=/usr/bin/vim
-    export OPENROUTER_API_KEY=$(< ~/.secrets-wb/openrouter-api-key)
-    export RCLONE_CONFIG=~/.config/rclone/rclone.conf
-    # use local time, doesn't recognize 'Americal/Los_Angeles'
-    export TZ='PST8PDT'
-
-    alias ssh='/usr/bin/ssh -F ~/.ssh/config'
-    alias scp='/usr/bin/scp -F ~/.ssh/config'
-
-    # path
-    sumatra="$HOME/AppData/Local/SumatraPDF"
-    r="$HOME/.local/bin/R.exe"
-    scoop="$HOME/scoop/shims"
-    secrets="$HOME/.secrets-wb/bin"
-    PATH="$PATH:$sumatra:$r:$scoop:$secrets"
-
-    # shh
-    # if [[ -z "$SSH_AGENT_PID" ]]; then
-    #   eval $(ssh-agent -s)
-    #   ssh-add ~/.ssh/id_ed25519
-    # fi &> /dev/null
-
-    # zoxide
-    eval "$(zoxide init zsh)"
-    alias cd='z'
-    # Workaround for zoxide 0.10.0 MSYS2 cygpath bug (missing command substitution)
-    __zoxide_pwd() {
-        \command cygpath -w "$(\builtin pwd -L)"
-    }
-
-    # autohotkey
-    start ~/.script.ahk
-
-    # update and start tmux
-    if [[ -z $TMUX ]]; then
-        tmux
-    fi
-fi # }}}
-
-# server{{{
-if [[ $HOST == server ]]; then
-
-    export EDITOR=/usr/local/bin/vim
-
-    alias la="ls -lha"
-    alias ll="ls -lh"
-    alias ls="ls -1F"
-
-fi # }}}
-
-# desktop{{{
-if [[ $HOST == desktop ]]; then
-
-    export BROWSER=/usr/bin/firefox
-    export EDITOR=/usr/bin/vim
-    [[ -d ~/.secrets ]] && export OPENROUTER_API_KEY=$(< ~/.secrets/openrouter-api-key)
-    [[ -d ~/.secrets ]] && export BRAVE_API_KEY=$(< ~/.secrets/brave-api-key)
-
-    [[ -d ~/.secrets ]] && export PATH="$PATH:$HOME/.secrets/bin"
-
-    alias mv='mv --no-clobber --verbose'
-
-    # zoxide
-    eval "$(zoxide init zsh)"
-    alias cd='z'
-
-    # startx needs HOST
-    export HOST
-
-    [[ -z "$DISPLAY" ]] && [[ $(id -u) != 0 ]] && [[ "$XDG_VTNR" -eq 1 ]] && exec startx
-
-fi # }}}
+# kept last: per-host overrides, and may exec startx or tmux
+host_rc=~/.zsh/hosts/$HOST.zsh
+[[ -f $host_rc ]] && source $host_rc
 # }}}
 
 # notes{{{

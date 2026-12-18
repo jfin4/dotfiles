@@ -28,9 +28,10 @@ bindkey '^[[Z' reverse-menu-complete # }}}
 [ -z "$initial_path" ] && initial_path="$PATH"
 export initial_path PATH  
 
-scripts="$HOME/scripts" 
-local_bin="$HOME/.local/bin" 
-PATH="$scripts:$local_bin:$initial_path"
+scripts="$HOME/scripts"
+local_bin="$HOME/.local/bin"
+cargo_bin="$HOME/.cargo/bin"
+PATH="$scripts:$local_bin:$cargo_bin:$initial_path"
 
 # }}}
 
@@ -167,6 +168,10 @@ alias zzz='sudo systemctl suspend'
 alias pi='~/.pi/run'
 # }}}
 
+# zoxide
+eval "$(zoxide init zsh)"
+alias cd='z' 
+
 # wb{{{
 if [[ $HOST == WB-102492 ]]; then
 
@@ -193,8 +198,6 @@ if [[ $HOST == WB-102492 ]]; then
     # fi &> /dev/null
     
     # zoxide
-    eval "$(zoxide init zsh)"
-    alias cd='z' 
     # Workaround for zoxide 0.10.0 MSYS2 cygpath bug (missing command substitution)
     __zoxide_pwd() {
         \command cygpath -w "$(\builtin pwd -L)"
@@ -232,10 +235,6 @@ if [[ $HOST == desktop ]]; then
 
     alias mv='mv --no-clobber --verbose'
 
-    # zoxide
-    eval "$(zoxide init zsh)"
-    alias cd='z' 
-    
     # startx needs HOST
     export HOST
 

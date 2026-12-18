@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+
+# Transfers files between personal and work computers, by way of the server.
+# Each directory syncs in its own tmux split, which stays open on failure.
+# Pull deletes local files that aren't on the server, except in old/.
+# usage: sync-work-dirs push|pull
+
+# settings -------------------------------------------------------------
+
+dirs=(notes projects records resources)
+server_root=/var/www/htdocs/wb
+
+# main -----------------------------------------------------------------
+
+main() {
+  local dir command
+  [[ $1 == push || $1 == pull ]] ||
+    { echo "usage: ${0##*/} push|pull" >&2; exit 1; }
+  [[ $TMUX ]] || { echo 'run in tmux' >&2; exit 1; }
+
+  for dir in "${dirs[@]}"; do
+    command=$(make_command "$1" "$dir") || exit
+    tmux split-window -dh "echo $dir; $command || read"
+    tmux select-layout main-vertical
+  done
+}
+
+# prints the command that syncs a directory. chosen by host, not by which tool
+# is installed, since a wrong guess could delete files. `server` is defined in
+# the rclone config on the work machine and the ssh config on the desktop
+#   $1  push or pull
+#   $2  directory, relative to home
+make_command() {
+  local host
+  host=$(uname -n)
+  case $host-$1 in
+    WB-102492-push)
+      echo "rclone -uP -f'- Region */**' copy ~/$2 server:$server_root/$2" ;;
+    WB-102492-pull)
+      echo "rclone -uP -f'- Region */**' -f'- old/**' sync server:$server_root/$2 ~/$2" ;;
+    desktop-push)
+      echo "rsync -ahuP -f'- Region */' ~/$2 server:$server_root" ;;
+    desktop-pull)
+      echo "rsync -ahuP -f'- Region */' -f'- old/' --delete server:$server_root/$2 ~/" ;;
+    *)
+      echo "unknown host: $host" >&2; return 1 ;;
+  esac
+}
+
+# run ------------------------------------------------------------------
+
+main "$@"

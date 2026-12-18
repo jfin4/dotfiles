@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+# Downloads a youtube video or playlist as mp3 to the current directory.
+# usage: download-youtube-audio <url>
+
+options=(--extract-audio --audio-format mp3 --embed-metadata)
+
+# number playlist tracks, so they sort in order
+if yt-dlp --simulate --flat-playlist "$1" | grep -q playlist; then
+  options+=(--output '%(playlist_index)03d %(fulltitle)s.%(ext)s')
+fi
+
+yt-dlp "${options[@]}" "$1"

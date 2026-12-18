@@ -1,0 +1,69 @@
+#!/usr/bin/env Rscript
+
+# show productivity
+# 2026-12-18
+#
+# prints hours worked out of total hours for the last 20 days in
+# ~/notes/hours.csv, with weekly and overall averages of the daily proportion
+
+# prepare environment
+# ==========================================================================={{{
+
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(purrr)
+  library(readr)
+  library(stringr)
+})
+
+# }}}
+# summarize hours
+# ==========================================================================={{{
+
+hours <- read_csv("~/notes/hours.csv",
+                  col_types = cols(.default = "c"),
+                  comment = "#")
+
+days <- hours |>
+  mutate(date = as.Date(date, format = "%Y%m%d"),
+         from = as.POSIXct(from, format = "%H%M"),
+         to = as.POSIXct(to, format = "%H%M"),
+         duration = as.numeric(difftime(to, from, units = "hours"))) |>
+  group_by(date) |>
+  summarize(totl = sum(duration),
+            work = sum(duration * (w == 1))) |>
+  mutate(prop = work / totl)
+
+# averages go on the last day they cover
+week_averages <- days |>
+  group_by(week = format(date, "%Y-%U")) |>
+  summarize(date = last(date),
+            w_ave = mean(prop)) |>
+  select(date, w_ave)
+
+total_average <- days |>
+  summarize(date = max(date),
+            t_ave = mean(prop))
+
+# }}}
+# print table
+# ==========================================================================={{{
+
+days |>
+  left_join(week_averages, by = "date") |>
+  left_join(total_average, by = "date") |>
+  arrange(desc(date)) |>
+  mutate(date = format(date, format = "%b %d")) |>
+  select(date, work, totl, prop, w_ave, t_ave) |>
+  slice_head(n = 20) |>
+  # one string per printed line
+  format() |>
+  str_replace_all("NA", "  ") |>
+  # blank the row numbers
+  str_replace("\\d+", \(x) str_dup(" ", str_length(x))) |>
+  # drop the tibble header and the column types
+  discard_at(c(1, 3)) |>
+  cat(sep = "\n")
+
+# }}}
+# end

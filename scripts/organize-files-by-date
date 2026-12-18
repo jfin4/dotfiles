@@ -1,0 +1,15 @@
+#!/usr/bin/env zsh
+
+# Moves the files in the current directory into subdirectories named by the
+# date they were last modified, yyyy-mm-dd.
+
+# regular files only, N allows for none
+for file in *(-.N); do
+  # skip this script, in case it's run from its own directory
+  [[ $file == ${0:t} ]] && continue
+
+  date_dir=$(date -r $file +%F) || continue
+  mkdir -p $date_dir
+  printf '%s -> %s/\n' $file $date_dir
+  mv -- $file $date_dir/
+done

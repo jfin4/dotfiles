@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+# Prints the status bar text: keyboard layout, bluetooth devices, vpn, date and
+# time. Called by ~/.xinitrc, and by scripts that change any of these.
+
+# settings -------------------------------------------------------------
+
+separator='    '
+# bluetooth devices to show, as named by bluetoothctl
+devices=(XM3)
+
+# main -----------------------------------------------------------------
+
+main() {
+  printf '%s%s%s%s%s\n' \
+    "$(print_layout)" \
+    "$(print_bluetooth)" \
+    "$(print_vpn)" \
+    "$(print_date)" \
+    "$(date +%H%M)"
+}
+
+# written by the keyd loop in ~/.xinitrc, empty for the default layout
+print_layout() {
+  [[ -r /run/keyd-layout ]] || return
+  printf '%s%s' "$(< /run/keyd-layout)" "$separator"
+}
+
+print_bluetooth() {
+  local connected device
+  connected=$(bluetoothctl devices Connected)
+  for device in "${devices[@]}"; do
+    grep -qi "$device" <<< "$connected" &&
+      printf '%s%s' "${device@L}" "$separator"
+  done
+}
+
+print_vpn() {
+  [[ -n $(sudo wg show interfaces) ]] && printf 'vpn%s' "$separator"
+}
+
+print_date() {
+  local date
+  date=$(date +'%a %b %d')
+  printf '%s%s' "${date@L}" "$separator"
+}
+
+# run ------------------------------------------------------------------
+
+main

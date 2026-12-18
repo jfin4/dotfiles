@@ -1,0 +1,26 @@
+#!/usr/bin/env zsh
+
+# Renames the files in the current directory by editing their names in $EDITOR.
+# Names are matched by line, so lines must not be added, removed or reordered.
+
+old_names=(*)
+
+names_file=$(mktemp)
+trap 'rm -f $names_file' EXIT
+print -rl -- $old_names > $names_file
+# = splits an editor given with options
+${=EDITOR:-vi} $names_file
+# @ keeps blank lines, so they're counted
+new_names=("${(@f)$(< $names_file)}")
+
+if (( $#new_names != $#old_names )); then
+  echo "expected $#old_names names, got $#new_names; nothing renamed" >&2
+  exit 1
+fi
+
+for i in {1..$#old_names}; do
+  if [[ -n $new_names[i] && $new_names[i] != $old_names[i] ]]; then
+    # no clobber
+    mv -nv -- $old_names[i] $new_names[i]
+  fi
+done

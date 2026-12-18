@@ -1,0 +1,20 @@
+#!/usr/bin/env zsh
+
+# Connects a bluetooth device, or disconnects it if already connected.
+# usage: toggle-bluetooth-device xm3
+
+case $1 in
+  xm3) device=70:26:05:CF:75:A1 ;;
+  *) echo "usage: ${0:t} xm3" >&2; exit 1 ;;
+esac
+
+if bluetoothctl info $device | grep -q 'Connected: yes'; then
+  action=disconnect
+else
+  action=connect
+fi
+
+bluetoothctl $action $device
+
+# the status bar shows connected devices
+xsetroot -name "$(print-status)"

@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+
+# Downloads a directory and everything below it from a web server's file
+# listing into the current directory. Access credentials are in the wget
+# config.
+# usage: download-web-dir <url>
+
+if [[ -z $1 ]]; then
+  echo "usage: ${0##*/} <url>" >&2
+  exit 1
+fi
+
+# count the parents of the last directory, so it lands here without them
+path=${1#*://*/}
+path=${path%/}
+parents=$(awk -F/ '{ print NF - 1 }' <<< "$path")
+
+wget \
+  --config="$HOME/.secrets/cloudflare" \
+  --recursive \
+  --level=inf \
+  --no-parent \
+  --no-host-directories \
+  --timestamping \
+  --execute=robots=off \
+  --tries=5 \
+  --retry-connrefused \
+  --wait=0.5 \
+  --reject='index.html*' \
+  --cut-dirs="$parents" \
+  "$1"

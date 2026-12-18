@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+
+# Opens files in their default app, in the background. Mail files open in mutt
+# in a tmux split.
+# usage: open-file <file or url>...
+
+# main -----------------------------------------------------------------
+
+main() {
+  # how the tmux split calls back into this script
+  if [[ $1 == --view-mail ]]; then
+    view_mail "$2"
+    exit
+  fi
+
+  local open=open_unix file
+  command -v cygpath > /dev/null && open=open_msys
+  for file in "$@"; do
+    "$open" "$file" &> /dev/null &
+  done
+}
+
+# open -----------------------------------------------------------------
+
+open_unix() {
+  case $1 in
+    *.eml)
+      tmux split-window -h "$0" --view-mail "$1"
+      tmux select-layout main-vertical
+      ;;
+    *) xdg-open "$1" ;;
+  esac
+}
+
+open_msys() {
+  case $1 in
+    *.pdf) SumatraPDF "$1" ;;
+    # // keeps msys from turning /c into a path. the empty argument is the
+    # window title, which start would otherwise take from the file
+    *) cmd //c start "" "$1" ;;
+  esac
+}
+
+# mutt opens mailboxes, not single messages, so make a temporary one
+view_mail() {
+  local maildir
+  maildir=$(mktemp -d) || exit
+  mkdir "$maildir"/{cur,new,tmp}
+  cp "$1" "$maildir/new"
+  mutt -f "$maildir"
+  # :? stops if the variable is empty
+  rm -rf "${maildir:?}"
+}
+
+# run ------------------------------------------------------------------
+
+main "$@"

@@ -1,0 +1,5 @@
+#!/usr/bin/env zsh
+
+# Adds the brother printer to cups. Model `everywhere` is driverless.
+
+sudo lpadmin -p brother -E -v ipp://10.0.0.30/ipp/print -m everywhere

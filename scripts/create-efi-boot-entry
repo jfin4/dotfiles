@@ -1,0 +1,81 @@
+#!/usr/bin/env zsh
+
+# Creates a uefi boot entry that boots the kernel directly, without a boot
+# loader. Expects partitions labeled "efi" and "root".
+# usage: create-efi-boot-entry <label> <kernel> <initrd>
+#
+# For hibernation:
+#   1. add boot options to --unicode:
+#        resume=UUID=<uuid> resume_offset=<offset>
+#      resume must be a uuid if swap is a swapfile, because it isn't a
+#      partition. get resume_offset with:
+#        filefrag -v /swapfile | awk '{if($1=="0:"){print $4}}' | sed 's/\.\.//'
+#   2. add 'resume' to HOOKS(...) in /etc/mkinitcpio.conf and rebuild the
+#      initrd with `mkinitcpio -P`
+
+# stops on failure. `local x=$(a)` would hide a's status, so variables are
+# declared first and assigned after
+set -e
+
+# main -----------------------------------------------------------------
+
+main() {
+  if (( $# != 3 )); then
+    printf '%s\n' "usage: ${ZSH_ARGZERO:t} <label> <kernel> <initrd>" \
+      "example: ${ZSH_ARGZERO:t} 'Arch Linux' /boot/vmlinuz-linux" \
+      "           /boot/initramfs-linux.img" >&2
+    exit 1
+  fi
+
+  local label=$1
+  # paths are relative to the efi partition. the loader takes a forward slash,
+  # the initrd a backslash
+  local loader=/${2:t}
+  local initrd="\\${3:t}"
+
+  local efi_dev root_dev disk part root_id
+  efi_dev=$(find_partition efi)
+  root_dev=$(find_partition root)
+  disk=/dev/$(lsblk -no PKNAME $efi_dev)
+  part=$(lsblk -no PARTN $efi_dev)
+  root_id=$(lsblk -no PARTUUID $root_dev)
+
+  printf '%-8s %s\n' \
+    label "$label" \
+    disk "$disk" \
+    part "$part" \
+    root "$root_id" \
+    loader "$loader" \
+    initrd "$initrd"
+  confirm 'create boot entry with these settings?'
+
+  sudo efibootmgr \
+    --create \
+    --disk "$disk" \
+    --part "$part" \
+    --label "$label" \
+    --loader "$loader" \
+    --unicode "root=PARTUUID=$root_id rw initrd=$initrd" \
+    --verbose
+}
+
+# prints the device of a partition, by filesystem or partition label
+#   $1  label
+find_partition() {
+  findfs LABEL=$1 2> /dev/null ||
+    findfs PARTLABEL=$1 2> /dev/null ||
+    { echo "no partition labeled $1" >&2; return 1 }
+}
+
+# exits unless the answer starts with y
+#   $1  question
+confirm() {
+  local answer
+  # zsh's read has no -p prompt, it's given after the ?
+  read "answer?$1 [y/N] " || true
+  [[ $answer == [yY]* ]] || { echo aborted; exit }
+}
+
+# run ------------------------------------------------------------------
+
+main "$@"

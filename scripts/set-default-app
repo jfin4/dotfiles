@@ -1,0 +1,16 @@
+#!/usr/bin/env zsh
+
+# Picks the default app for a file's mime type with fzf.
+# usage: set-default-app <file>
+
+# stops if fzf is cancelled
+set -e
+
+if [[ -z $1 ]]; then
+  echo "usage: ${0:t} <file>" >&2
+  exit 1
+fi
+
+mime_type=$(xdg-mime query filetype "$1")
+app_path=$(fd 'desktop$' /usr/share/applications | fzf)
+xdg-mime default ${app_path:t} $mime_type

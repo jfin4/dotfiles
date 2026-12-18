@@ -1,0 +1,54 @@
+#!/usr/bin/env Rscript
+
+# show todos
+# 2026-12-18
+#
+# prints the items tagged #todo in ./notes.txt, and those tagged #done in the
+# last 30 days, sorted by the date that follows the tag
+
+# prepare environment
+# ==========================================================================={{{
+
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(lubridate)
+  library(readr)
+  library(stringr)
+  library(tibble)
+})
+
+options(width = 120)
+
+# }}}
+# define functions
+# ==========================================================================={{{
+
+# items without a date get NA
+get_items <- function(notes, tag) {
+  date_pattern <- "\\d{4}-\\d{2}-\\d{2}"
+  items <- str_subset(notes, fixed(tag))
+  tibble(date = as_date(str_extract(items, date_pattern)),
+         item = str_remove(items, str_c(tag, " (", date_pattern, " )?"))) |>
+    arrange(date)
+}
+
+# }}}
+# show items
+# ==========================================================================={{{
+
+notes <- str_trim(read_lines("./notes.txt"))
+
+todo <- get_items(notes, "#todo") |>
+  rename(todo = item)
+if (nrow(todo) > 0) print(todo, n = 50)
+
+done <- get_items(notes, "#done") |>
+  rename(done = item) |>
+  filter(date > today() - 30)
+if (nrow(done) > 0) {
+  cat("\n")
+  print(done, n = 50)
+}
+
+# }}}
+# end

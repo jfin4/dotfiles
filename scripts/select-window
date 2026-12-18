@@ -1,0 +1,52 @@
+#!/usr/bin/env zsh
+
+# Picks a window with dmenu and switches to it. Called by a key binding in
+# ~/.dwm-config.h.
+
+# main -----------------------------------------------------------------
+
+main() {
+  local windows title
+  windows=$(list_windows)
+  # drops the class, leaving the title
+  title=$(printf '%s\n' "$windows" | choose | tr -s '[:blank:]' |
+    cut -d ' ' -f 2-)
+  [[ -n $title ]] && wmctrl -a "$title"
+}
+
+# prints each window's class and title, with titles aligned
+list_windows() {
+  # fields are id, desktop, instance.class, host, title
+  wmctrl -xl |
+    tr -s '[:blank:]' |
+    cut -d ' ' -f 3,5- |
+    sed 's/^[a-zA-Z0-9-]*\.//' |
+    sort -u |
+    awk '
+      {
+        class[NR] = $1
+        $1 = ""
+        title[NR] = $0
+        if (length(class[NR]) > max) max = length(class[NR])
+      }
+      END {
+        for (i = 1; i <= NR; i++)
+          printf "%-" (max + 1) "s%s\n", class[i], title[i]
+      }'
+}
+
+# prints the line picked from stdin
+choose() {
+  dmenu \
+    -fn 'Terminus:size=16' \
+    -nb '#000000' \
+    -nf '#cccccc' \
+    -sb '#000000' \
+    -sf '#ffffff' \
+    -i \
+    -p switch:
+}
+
+# run ------------------------------------------------------------------
+
+main

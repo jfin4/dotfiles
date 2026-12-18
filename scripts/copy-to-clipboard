@@ -1,0 +1,10 @@
+#!/usr/bin/env zsh
+
+# Copies stdin to the clipboard. Used by copy mode in ~/.tmux.conf.
+
+if (( $+commands[xsel] )); then
+  xsel --clipboard -i
+else
+  # msys
+  cat > /dev/clipboard
+fi

@@ -1,0 +1,39 @@
+#!/usr/bin/env Rscript
+
+# calculate interest
+# 2026-12-18
+#
+# prints the total interest paid on a loan with fixed monthly payments
+# usage: calculate-interest <principal> <apr> <months>
+
+# get arguments
+# ==========================================================================={{{
+
+args <- as.numeric(commandArgs(trailingOnly = TRUE))
+if (length(args) != 3 || anyNA(args)) {
+  stop("usage: calculate-interest <principal> <apr> <months>\n",
+       "example: calculate-interest 25000 5.5 60",
+       call. = FALSE)
+}
+principal <- args[1]
+apr <- args[2]
+months <- args[3]
+
+# }}}
+# calculate interest
+# ==========================================================================={{{
+
+if (apr == 0) {
+  # the payment formula would divide by zero
+  total_interest <- 0
+} else {
+  monthly_rate <- apr / 100 / 12
+  growth <- (1 + monthly_rate)^months
+  monthly_payment <- principal * monthly_rate * growth / (growth - 1)
+  total_interest <- monthly_payment * months - principal
+}
+
+cat("Total Interest Paid: $", round(total_interest, 2), "\n", sep = "")
+
+# }}}
+# end

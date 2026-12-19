@@ -61,6 +61,7 @@ set formatoptions=qlcjnr
 set linebreak
 set showbreak=+++\ 
 set textwidth=78
+set nowrap
 
 " folds ----------------------------------------------------------------
 
@@ -70,7 +71,6 @@ function! SetFoldText()
   return getline(v:foldstart)->substitute('{{{', '}}}', '')
 endfunction
 set foldtext=SetFoldText()
-let g:markdown_folding = 1
 
 " maps -----------------------------------------------------------------
 
